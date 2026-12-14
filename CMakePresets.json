@@ -1,0 +1,102 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 28,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true,
+        "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/cmake/DirectXPackageProvider.cmake",
+        "BUILD_TESTING": true
+      }
+    },
+    {
+      "name": "debug",
+      "displayName": "Debug (GCC C++26)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "RSX_BUILD_NOGUI": false,
+        "RSX_ENABLE_CURL": true
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "Release (GCC C++26)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "RSX_BUILD_NOGUI": false,
+        "RSX_ENABLE_CURL": true
+      }
+    },
+    {
+      "name": "nogui-release",
+      "displayName": "Headless CLI Release (GCC C++26)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "RSX_BUILD_NOGUI": true,
+        "RSX_ENABLE_CURL": false
+      }
+    },
+    {
+      "name": "clang-release",
+      "displayName": "Release (Clang C++26)",
+      "inherits": "release",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++"
+      }
+    },
+    {
+      "name": "asan-debug",
+      "displayName": "ASan/UBSan Debug (GCC C++26)",
+      "inherits": "debug",
+      "cacheVariables": {
+        "RSX_ENABLE_SANITIZERS": true
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "debug", "configurePreset": "debug" },
+    { "name": "release", "configurePreset": "release" },
+    { "name": "nogui-release", "configurePreset": "nogui-release" },
+    { "name": "clang-release", "configurePreset": "clang-release" },
+    { "name": "asan-debug", "configurePreset": "asan-debug" }
+  ],
+  "testPresets": [
+    {
+      "name": "debug",
+      "configurePreset": "debug",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "nogui-release",
+      "configurePreset": "nogui-release",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "clang-release",
+      "configurePreset": "clang-release",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "asan-debug",
+      "configurePreset": "asan-debug",
+      "output": { "outputOnFailure": true }
+    }
+  ]
+}

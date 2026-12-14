@@ -1,0 +1,7 @@
+/build/
+/bin/
+/exported_files/
+/latest_crash/
+CMakeUserPresets.json
+imgui.ini
+rsx_cache_db.bin
