@@ -5,7 +5,7 @@
 #include <thirdparty/imgui/misc/cpp/imgui_stdlib.h>
 
 #include <game/rtech/cpakfile.h>
-#include <game/rtech/utils\utils.h>
+#include <game/rtech/utils/utils.h>
 
 #define ImGuiReadSetting(str, var, a, type)  if (sscanf_s(line, str, &a) == 1) { var = static_cast<type>(a); }
 
@@ -21,7 +21,7 @@ static void* AssetSettings_ReadOpen(ImGuiContext* const ctx, ImGuiSettingsHandle
     for (auto& it : g_assetData.m_assetTypeBindings)
     {
         std::string asset = fourCCToString(it.first);
-        if (strcmp(asset.c_str(), name) == NULL)
+        if (strcmp(asset.c_str(), name) == 0)
         {
             return &it.second;
         }
@@ -283,7 +283,7 @@ void ImGuiCustomTextFilter::TxtRange::split(const char separator, std::vector<Tx
 void ImGuiCustomTextFilter::Build()
 {
     filters.clear();
-    TxtRange txtInputRange(inputBuf.c_str(), inputBuf.end()._Ptr);
+    TxtRange txtInputRange(inputBuf.data(), inputBuf.data() + inputBuf.size());
     txtInputRange.split(',', &filters);
 
     grepCnt = 0;
@@ -411,15 +411,46 @@ void ImGuiHandler::SetStyle()
     config.OversampleV = 2;
 
     this->defaultFont = io.Fonts->AddFontFromMemoryCompressedTTF(SourceSansProRegular_compressed_data, sizeof(SourceSansProRegular_compressed_data), 18.f, NULL, io.Fonts->GetGlyphRangesDefault());
-    
-    char* systemRootPath = nullptr;
-    size_t systemRootPathLen = 0;
-    assertm(_dupenv_s(&systemRootPath, &systemRootPathLen, "SYSTEMROOT") == 0, "couldn't get systemroot env var");
 
-    const std::string fontsDir = std::string(systemRootPath) + "\\Fonts\\";
-    io.Fonts->AddFontFromFileTTF((fontsDir + "simsun.ttc").c_str(), 18.f, &config, io.Fonts->GetGlyphRangesChineseFull());
-    io.Fonts->AddFontFromFileTTF((fontsDir + "malgun.ttf").c_str(), 18.f, &config, io.Fonts->GetGlyphRangesJapanese());
-    io.Fonts->AddFontFromFileTTF((fontsDir + "micross.ttf").c_str(), 18.f, &config, io.Fonts->GetGlyphRangesCyrillic());
+    auto tryMergeSystemFont = [&](std::initializer_list<char const *> candidates, ImWchar const *glyphRanges)
+    {
+        std::error_code ec;
+        for (char const *fontPath : candidates)
+        {
+            if (std::filesystem::exists(fontPath, ec))
+            {
+                io.Fonts->AddFontFromFileTTF(fontPath, 18.f, &config, glyphRanges);
+                return;
+            }
+        }
+    };
+
+    tryMergeSystemFont(
+        {
+            "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/wenquanyi/wqy-microhei/wqy-microhei.ttc",
+        },
+        io.Fonts->GetGlyphRangesChineseFull());
+
+    tryMergeSystemFont(
+        {
+            "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
+        },
+        io.Fonts->GetGlyphRangesJapanese());
+
+    tryMergeSystemFont(
+        {
+            "/usr/share/fonts/noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/TTF/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
+        },
+        io.Fonts->GetGlyphRangesCyrillic());
+
     io.Fonts->AddFontFromMemoryCompressedBase85TTF(Codicons_compressed_data, 14.f, &config);
 
     ImGuiStyle& style = ImGui::GetStyle();

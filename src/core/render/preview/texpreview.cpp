@@ -66,7 +66,7 @@ void Preview_Texture(CDXDrawData* drawData, float dt)
             pos.y += ImCeil(ImMax(0.0f, (avail_size.y - imageHeight) * 0.5f));
             ImGui::SetCursorScreenPos(pos);
 
-            ImGui::Image(drawData->previewTexture->GetSRV(), ImVec2(imageWidth, imageHeight));
+            ImGui::Image(ToImTextureID(drawData->previewTexture->GetSRV()), ImVec2(imageWidth, imageHeight));
             if (previewHovering && ImGui::GetIO().KeyCtrl)
             {
                 const float wheel = ImGui::GetIO().MouseWheel;

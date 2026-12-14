@@ -3,8 +3,11 @@
 #include <core/render.h>
 
 #include <imgui.h>
-#include <backends/imgui_impl_dx11.h>
-#include <backends/imgui_impl_win32.h>
+#if !defined(BUILD_NOGUI)
+#include <backends/imgui_impl_opengl3.h>
+#include <backends/imgui_impl_sdl3.h>
+#include <SDL3/SDL.h>
+#endif
 #include <misc/imgui_utility.h>
 #include <game/rtech/utils/bsp/bspflags.h>
 
@@ -346,7 +349,7 @@ void SettingsWnd_Draw(CUIState* uiState)
 
         ImGui::Combo("Compression Level", reinterpret_cast<int*>(&UtilsConfig->compressionLevel), s_CompressionLevelSetting, static_cast<int>(ARRAYSIZE(s_CompressionLevelSetting)));
         ImGui::SameLine();
-        ImGuiExt::HelpMarker("Specifies the compression level used when storing parsed assets in memory.\nWARNING: Modify only if you know what you’re doing; otherwise, you may run out of memory.\nNone: no compression.\nSuper Fast: Fastest level with the lowest compression ratio.\nVery Fast: Standard setting; fastest level with a decent compression ratio.\nFast: Fastest level with a good compression ratio.\nNormal: Standard LZ speed with the highest compression ratio.");
+        ImGuiExt::HelpMarker("Specifies the compression level used when storing parsed assets in memory.\nWARNING: Modify only if you know what you're doing; otherwise, you may run out of memory.\nNone: no compression.\nSuper Fast: Fastest level with the lowest compression ratio.\nVery Fast: Standard setting; fastest level with a decent compression ratio.\nFast: Fastest level with a good compression ratio.\nNormal: Standard LZ speed with the highest compression ratio.");
 
         ImGui::SliderScalar("Parse Threads", ImGuiDataType_U32, &UtilsConfig->parseThreadCount, &minThreads, reinterpret_cast<int*>(&g_maxConcurrentThreadCount));
         ImGui::SameLine();
@@ -822,9 +825,10 @@ static ImVec2 s_previousAvailableSizeForPreview(-1, -1);
 
 void HandleRenderFrame()
 {
+#if !defined(BUILD_NOGUI)
     std::lock_guard lock(g_assetData.m_uiMutex);
-    ImGui_ImplDX11_NewFrame();
-    ImGui_ImplWin32_NewFrame();
+    ImGui_ImplOpenGL3_NewFrame();
+    ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
 
     // These shortcuts shouldn't be allowed to work when we are already processing a file load
@@ -1240,14 +1244,7 @@ void HandleRenderFrame()
 
     ImGui::Render();
 
-    if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
-    {
-        ImGui::UpdatePlatformWindows();
-        ImGui::RenderPlatformWindowsDefault();
-    }
-
     ID3D11DeviceContext* const ctx = g_dxHandler->GetDeviceContext();
-
     ID3D11RenderTargetView* const mainView = g_dxHandler->GetMainView();
     static constexpr float clear_color_with_alpha[4] = { 0.01f, 0.01f, 0.01f, 1.00f };
 
@@ -1255,8 +1252,8 @@ void HandleRenderFrame()
     ctx->ClearRenderTargetView(mainView, clear_color_with_alpha);
     ctx->ClearDepthStencilView(g_dxHandler->GetDepthStencilView(), D3D11_CLEAR_DEPTH, 1, 0);
 
-    LONG width = 0ul;
-    LONG height = 0ul;
+    LONG width = 0;
+    LONG height = 0;
     g_dxHandler->GetWindowSize(&width, &height);
 
     const D3D11_VIEWPORT vp = {
@@ -1268,7 +1265,17 @@ void HandleRenderFrame()
 
     ctx->RSSetViewports(1u, &vp);
 
-    ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
+    if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+    {
+        SDL_Window* backupCurrentWindow = SDL_GL_GetCurrentWindow();
+        SDL_GLContext backupCurrentContext = SDL_GL_GetCurrentContext();
+        ImGui::UpdatePlatformWindows();
+        ImGui::RenderPlatformWindowsDefault();
+        SDL_GL_MakeCurrent(backupCurrentWindow, backupCurrentContext);
+    }
 
     g_dxHandler->GetSwapChain()->Present(1u, 0u);
+#endif
 }

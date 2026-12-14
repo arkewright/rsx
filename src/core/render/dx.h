@@ -2,7 +2,6 @@
 #include <d3d11.h>
 #include <core/render/dxshader.h>
 #include <DirectXMath.h>
-#include <dxgi.h>
 
 #include <core/math/vector.h>
 #include <core/math/matrix.h>
@@ -410,11 +409,12 @@ public:
     // Does not affect other indices
     bool ReleaseCommonBuffer(uint32_t idx)
     {
-        if (commonBuffers.size() >= idx)
+        if (idx >= commonBuffers.size())
             return false;
 
         // Don't actually remove the index from the vector otherwise all of the other indices will be moved
         DX_RELEASE_PTR(commonBuffers.at(idx));
+        return true;
     }
 
     // Removes and releases all common buffers from this draw data
@@ -497,17 +497,7 @@ public:
     std::shared_ptr<CTexture> CreateRenderTexture(const char* const buf, const size_t bufSize, const int width, const int height, const DXGI_FORMAT imgFormat, const size_t arraySize, const size_t mipLevels);
 
     inline HWND GetWindowHandle() const { return m_windowHandle; };
-    inline bool GetWindowSize(LONG* _Out_ width, LONG* _Out_ height)
-    {
-        RECT windowRect{};
-
-        bool ret = GetWindowRect(m_windowHandle, &windowRect);
-        if(width)
-            *width = windowRect.right - windowRect.left;
-        if (height)
-            *height = windowRect.bottom - windowRect.top;
-        return ret;
-    }
+    bool GetWindowSize(LONG* _Out_ width, LONG* _Out_ height);
 
 	inline ID3D11Device* GetDevice() const { return m_pDevice; };
 	inline ID3D11DeviceContext* GetDeviceContext() const { return m_pDeviceContext; };

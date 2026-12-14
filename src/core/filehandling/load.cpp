@@ -3,6 +3,11 @@
 #include <core/filehandling/export.h>
 #include <core/utils/cli_parser.h>
 #include <core/filehandling/validation.h>
+#include <future>
+
+#if !defined(BUILD_NOGUI)
+#include <SDL3/SDL.h>
+#endif
 
 extern CBufferManager g_BufferManager;
 
@@ -106,6 +111,8 @@ static void HandleFileLoad(const std::vector<std::string>& filePaths, HandleFile
             break;
         }
     }
+
+    g_assetData.m_doneLoad = true;
     
     // Only run post-load if we are running with GUI, or if CLI has requested the export of some assets
     if(!cli || !IS_NOGUI(cli) || cli->HasParam("-export"))
@@ -280,54 +287,117 @@ void HandleLoadFromCommandLine(const CCommandLine* const cli)
         thread.detach();
 }
 
+namespace
+{
+#if !defined(BUILD_NOGUI)
+struct OpenDialogContext
+{
+    HWND window{nullptr};
+    std::promise<std::pair<bool, std::vector<std::string>>> promise;
+};
+
+static constexpr SDL_DialogFileFilter kRsxOpenFilters[] = {
+    {"reSource Asset Files (*.rpak, *.mbnk, *.mdl, *.bpk, *.vpk)", "rpak;mbnk;mdl;bpk;vpk"},
+    {"All Files", "*"},
+};
+
+void SDLCALL OnSDLOpenDialogFinished(void *userdata, char const *const *filelist, int)
+{
+    auto *ctx = static_cast<OpenDialogContext *>(userdata);
+    if (filelist == nullptr)
+    {
+        ctx->promise.set_value({false, {}});
+        return;
+    }
+    std::vector<std::string> selected;
+    for (char const *const *it = filelist; *it != nullptr; ++it)
+    {
+        selected.emplace_back(*it);
+    }
+    ctx->promise.set_value({true, std::move(selected)});
+}
+
+void SDLCALL TriggerSDLOpenDialogOnMain(void *userdata)
+{
+    auto *ctx = static_cast<OpenDialogContext *>(userdata);
+    SDL_ShowOpenFileDialog(
+        &OnSDLOpenDialogFinished,
+        ctx,
+        ctx->window,
+        kRsxOpenFilters,
+        static_cast<int>(std::size(kRsxOpenFilters)),
+        nullptr,
+        true);
+}
+
+std::vector<std::string> RunZenityOpenFallback()
+{
+    std::vector<std::string> results;
+    FILE *pipe = ::popen(
+        "zenity --file-selection --multiple --separator='\n' --title='Open reSource Asset Files' "
+        "--file-filter='reSource Asset Files (*.rpak, *.mbnk, *.mdl, *.bpk, *_dir.vpk) | *.rpak *.RPAK *.mbnk *.MBNK *.mdl *.MDL *.bpk *.BPK *_dir.vpk *_DIR.VPK' "
+        "--file-filter='All Files | *' 2>/dev/null",
+        "r");
+    if (pipe == nullptr)
+        return results;
+
+    char lineBuf[4096];
+    while (std::fgets(lineBuf, sizeof(lineBuf), pipe) != nullptr)
+    {
+        std::string line{lineBuf};
+        while (not line.empty() and (line.back() == '\n' or line.back() == '\r'))
+            line.pop_back();
+        if (not line.empty())
+            results.push_back(std::move(line));
+    }
+    ::pclose(pipe);
+    return results;
+}
+#endif
+} // namespace
+
 void HandleOpenFileDialog(const HWND windowHandle)
 {
-    // We are in pak load now.
     inJobAction = true;
 
-    CManagedBuffer* fileNames = g_BufferManager.ClaimBuffer();
-    memset(fileNames->Buffer(), 0, CBufferManager::MaxBufferSize());
+    std::vector<std::string> filePaths;
 
-    OPENFILENAMEA openFileName = {};
-
-    openFileName.lStructSize = sizeof(OPENFILENAMEA);
-    openFileName.hwndOwner = windowHandle;
-    openFileName.lpstrFilter = "reSource Asset Files (*.rpak, *.mbnk, *.mdl, *.bpk, *_dir.vpk)\0*.RPAK;*.MBNK;*.MDL;*.BPK;*_DIR.VPK\0";
-    openFileName.lpstrFile = fileNames->Buffer();
-    openFileName.nMaxFile = static_cast<DWORD>(CBufferManager::MaxBufferSize());
-    openFileName.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_ALLOWMULTISELECT | OFN_NOCHANGEDIR;
-    openFileName.lpstrDefExt = "";
-
-    if (GetOpenFileNameA(&openFileName))
+    if (char const *mockPaths = std::getenv("RSX_OPEN_DIALOG_PATHS"); mockPaths and mockPaths[0] != '\0')
     {
-        std::vector<std::string> filePaths;
-        std::string directoryPath(fileNames->Buffer());
-
-        // fileNames buffer is a collection of strings
-        // the first string is the path of the directory
-        // and the following strings are filenames within that directory
-        const char* fileNamePtr = fileNames->Buffer() + directoryPath.length() + 1;
-
-        if (*fileNamePtr) // check if there is actually a first filename or if it's just a null byte
+        std::istringstream ss(mockPaths);
+        for (std::string item; std::getline(ss, item, ':');)
         {
-            for (; *fileNamePtr; fileNamePtr += strnlen(fileNamePtr, MAX_PATH) + 1)
-            {
-                std::string filePath = directoryPath + '\\' + fileNamePtr;
-                filePaths.push_back(std::move(filePath));
-            }
+            if (not item.empty())
+                filePaths.push_back(std::move(item));
+        }
+    }
+#if !defined(BUILD_NOGUI)
+    else
+    {
+        OpenDialogContext ctx{.window = windowHandle, .promise = {}};
+        auto fut = ctx.promise.get_future();
+        if (SDL_RunOnMainThread(&TriggerSDLOpenDialogOnMain, &ctx, true))
+        {
+            auto [ok, chosen] = fut.get();
+            if (ok)
+                filePaths = std::move(chosen);
+            else
+                filePaths = RunZenityOpenFallback();
         }
         else
         {
-            filePaths.push_back(std::move(directoryPath));
+            filePaths = RunZenityOpenFallback();
         }
+    }
+#else
+    UNUSED(windowHandle);
+#endif
 
-        // We are moving the whole vector out of here into HandlePakLoad.
+    if (not filePaths.empty())
+    {
         HandleFileLoad(filePaths);
     }
 
-    g_BufferManager.RelieveBuffer(fileNames);
-
-    // We are done with pak loading.
     inJobAction = false;
 }
 

@@ -2,8 +2,11 @@
 #include <core/crashhandler.h>
 
 #include <thirdparty/imgui/imgui.h>
-#include <thirdparty/imgui/backends/imgui_impl_win32.h>
-#include <thirdparty/imgui/backends/imgui_impl_dx11.h>
+#if !defined(BUILD_NOGUI)
+#include <thirdparty/imgui/backends/imgui_impl_sdl3.h>
+#include <thirdparty/imgui/backends/imgui_impl_opengl3.h>
+#include <SDL3/SDL.h>
+#endif
 
 #include <thirdparty/imgui/misc/imgui_utility.h>
 
@@ -17,6 +20,7 @@
 #include <core/splash.h>
 #include <core/window.h>
 #include <core/render.h>
+#include <clocale>
 #include <iostream>
 #include <game/rtech/utils/bsp/bspflags.h>
 #include "version.h"
@@ -26,21 +30,18 @@
 #include "bridge/bridge.h"
 #include <implot/implot.h>
 
-#pragma warning(push, 0)
-#pragma warning( disable: 4127 )
+extern std::atomic<bool> inJobAction;
+extern void ClearLoadState();
 
-CDXParentHandler* g_dxHandler;
+CDXParentHandler* g_dxHandler = nullptr;
 std::atomic<uint32_t> g_maxConcurrentThreadCount = 1u;
 
-CBufferManager g_BufferManager; // called constructor on init.
+CBufferManager g_BufferManager;
 
-// Handle CLI to only init certain asset types.
 static void RegisterAssetTypeBindings(const CCommandLine* const cli)
 {
     UNUSED(cli);
 
-    // import func
-    // model
     extern void InitModelAssetType();
     extern void InitAnimRigAssetType();
     extern void InitAnimSeqAssetType();
@@ -50,37 +51,27 @@ static void RegisterAssetTypeBindings(const CCommandLine* const cli)
     extern void InitSourceModelAssetType();
     extern void InitSourceSequenceAssetType();
 
-    // texture/material
     extern void InitMaterialAssetType();
     extern void InitMaterialSnapshotAssetType();
-    // mt4a
     extern void InitTextureAssetType();
     extern void InitTextureAnimationAssetType();
     extern void InitTextureListAssetType();
     extern void InitUIImageAtlasAssetType();
-    extern void InitUIImageAssetType(); 
+    extern void InitUIImageAssetType();
     extern void InitUIFontAtlasAssetType();
 
-    // particle (texture)
     extern void InitEffectAssetType();
     extern void InitParticleScriptAssetType();
-    
-    // dx/shader
+
     extern void InitShaderAssetType();
     extern void InitShaderSetAssetType();
-    
-    // ui
-    extern void InitUIAssetType();
 
-    // rlcd
+    extern void InitUIAssetType();
     extern void InitLcdScreenEffectAssetType();
     extern void InitRTKAssetType();
-    
-    // pak
+
     extern void InitPatchMasterAssetType();
-    // vers
-    
-    // descriptors (stats, specs, etc)
+
     extern void InitDatatableAssetType();
     extern void InitSettingsAssetType();
     extern void InitSettingsLayoutAssetType();
@@ -89,30 +80,20 @@ static void RegisterAssetTypeBindings(const CCommandLine* const cli)
     extern void InitLoclAssetType();
 
     extern void InitODLAssetType();
-    
-    // vpk
+
     extern void InitWrapAssetType();
     extern void InitWeaponDefinitionAssetType();
     extern void InitImpactAssetType();
-    
-    // map
+
     extern void InitMapAssetType();
-    // llyr
-    
-    // audio
+
     extern void InitAudioSourceAssetType();
     extern void InitAudioEventAssetType();
 
-    // bluepoint
     extern void InitBluepointWrappedFileAssetType();
-
     extern void InitCubeAssetType();
-
     extern void InitVPKFileAssetType();
 
-
-    // call func
-    // model
     InitModelAssetType();
     InitAnimRigAssetType();
     InitAnimSeqAssetType();
@@ -122,11 +103,9 @@ static void RegisterAssetTypeBindings(const CCommandLine* const cli)
     InitSourceModelAssetType();
     InitSourceSequenceAssetType();
 
-    // texture/material
     InitMaterialAssetType();
     InitMaterialSnapshotAssetType();
 
-    // mt4a
     InitTextureAssetType();
     InitTextureAnimationAssetType();
     InitTextureListAssetType();
@@ -134,25 +113,18 @@ static void RegisterAssetTypeBindings(const CCommandLine* const cli)
     InitUIImageAssetType();
     InitUIFontAtlasAssetType();
 
-    // particle (texture)
     InitEffectAssetType();
     InitParticleScriptAssetType();
 
-    // dx/shader
     InitShaderAssetType();
     InitShaderSetAssetType();
 
-    // ui
     InitUIAssetType();
-    // hsys
     InitLcdScreenEffectAssetType();
     InitRTKAssetType();
 
-    // pak
     InitPatchMasterAssetType();
-    // vers
 
-    // descriptors (stats, specs, etc)
     InitDatatableAssetType();
     InitSettingsAssetType();
     InitSettingsLayoutAssetType();
@@ -162,24 +134,17 @@ static void RegisterAssetTypeBindings(const CCommandLine* const cli)
 
     InitODLAssetType();
 
-    // vpk
     InitWrapAssetType();
     InitWeaponDefinitionAssetType();
     InitImpactAssetType();
 
-    // map
     InitMapAssetType();
-    // llyr
 
-    // audio
     InitAudioSourceAssetType();
     InitAudioEventAssetType();
 
-    // bluepoint
     InitBluepointWrappedFileAssetType();
-
     InitCubeAssetType();
-
     InitVPKFileAssetType();
 
 #if defined(DEBUG_NO_ASEQ_POSTLOAD)
@@ -188,88 +153,76 @@ static void RegisterAssetTypeBindings(const CCommandLine* const cli)
 #endif
 }
 
-#if defined(NDEBUG) && defined(_WIN32)
-// https://stackoverflow.com/a/57241985
-void CreateConsole()
-{
-    if (AttachConsole(ATTACH_PARENT_PROCESS))
-        return;
-
-    if (!AllocConsole())
-        return;
-
-    // std::cout, std::clog, std::cerr, std::cin
-    FILE* fDummy;
-    freopen_s(&fDummy, "CONOUT$", "w", stdout);
-    freopen_s(&fDummy, "CONOUT$", "w", stderr);
-    freopen_s(&fDummy, "CONIN$", "r", stdin);
-    std::cout.clear();
-    std::clog.clear();
-    std::cerr.clear();
-    std::cin.clear();
-
-    // std::wcout, std::wclog, std::wcerr, std::wcin
-    HANDLE hConOut = CreateFile(_T("CONOUT$"), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    HANDLE hConIn = CreateFile(_T("CONIN$"), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    SetStdHandle(STD_OUTPUT_HANDLE, hConOut);
-    SetStdHandle(STD_ERROR_HANDLE, hConOut);
-    SetStdHandle(STD_INPUT_HANDLE, hConIn);
-    std::wcout.clear();
-    std::wclog.clear();
-    std::wcerr.clear();
-    std::wcin.clear();
-}
-#endif
-
 void RunWindowMsgLoop()
 {
+#if !defined(BUILD_NOGUI)
     bool quit = false;
+    HWND const mainWnd = g_dxHandler->GetWindowHandle();
+    SDL_WindowID const mainWindowId = mainWnd ? SDL_GetWindowID(mainWnd) : 0u;
+    std::vector<std::string> droppedFiles;
+
     while (!quit)
     {
-        MSG msg;
-        while (PeekMessage(&msg, 0, 0, 0, PM_REMOVE))
+        SDL_Event event{};
+        while (SDL_PollEvent(&event))
         {
-            TranslateMessage(&msg);
-            DispatchMessage(&msg);
+            ImGui_ImplSDL3_ProcessEvent(&event);
+            g_pInput->ProcessSDLEvent(event);
 
-            if (msg.message == WM_QUIT)
+            if (event.type == SDL_EVENT_QUIT)
+            {
                 quit = true;
+            }
+            else if (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && event.window.windowID == mainWindowId)
+            {
+                quit = true;
+            }
+            else if ((event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED || event.type == SDL_EVENT_WINDOW_RESIZED)
+                && event.window.windowID == mainWindowId)
+            {
+                if (event.window.data1 > 0 && event.window.data2 > 0)
+                {
+                    g_dxHandler->HandleResize(
+                        static_cast<uint16_t>(event.window.data1),
+                        static_cast<uint16_t>(event.window.data2));
+                }
+            }
+            else if (event.type == SDL_EVENT_DROP_BEGIN)
+            {
+                droppedFiles.clear();
+            }
+            else if (event.type == SDL_EVENT_DROP_FILE && event.drop.data != nullptr)
+            {
+                droppedFiles.emplace_back(event.drop.data);
+            }
+            else if (event.type == SDL_EVENT_DROP_COMPLETE && !droppedFiles.empty() && !inJobAction)
+            {
+                std::vector<std::string> toLoad = std::move(droppedFiles);
+                droppedFiles.clear();
+                std::lock_guard lock(g_assetData.m_uiMutex);
+                ClearLoadState();
+                CThread(Bridge_HandleLoad, std::move(toLoad)).detach();
+            }
         }
         if (quit)
             break;
 
+        if (mainWnd && (SDL_GetWindowFlags(mainWnd) & SDL_WINDOW_MINIMIZED) != 0)
+        {
+            SDL_Delay(16);
+            continue;
+        }
+
         HandleRenderFrame();
     }
+#endif
 }
 
 int main(int argc, char* argv[])
 {
+    std::setlocale(LC_CTYPE, "");
+
     CCommandLine cli(argc, argv);
-
-#if !defined(_DEBUG) && defined(_WIN32)
-    if (IS_NOGUI(&cli))
-        CreateConsole();
-#endif
-
-#if !defined(_DEBUG) // Allow the VS debugger to control its working directory
-    // this is needed to properly support drag'n'drop, it changes the current working directory to the file you drag into the exe
-    // HOWEVER: this should not apply when nogui is specified, as it is expected that shorter, relative file paths can be used when running CLI
-    if (!IS_NOGUI(&cli) && !RestoreCurrentWorkingDirectory())
-    {
-        return EXIT_FAILURE;
-    }
-#endif
-
-#if defined(_WIN32)
-    // https://github.com/microsoft/DirectXTex/wiki/DirectXTex#initialization
-    // [rika]: supposed to be done per thread but it Just Works so I'm not messing with it
-    HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-    if (FAILED(hr))
-    {
-        assertm(false, "failed to initialize COM");
-        return EXIT_FAILURE;
-    }
-#endif
 
 #ifdef EXCEPTION_HANDLER
     g_CrashHandler.Init();
@@ -279,49 +232,52 @@ int main(int argc, char* argv[])
 
     g_maxConcurrentThreadCount = CThread::GetConCurrentThreads();
 
-    g_cacheDBManager.LoadFromFile((std::filesystem::current_path() / "rsx_cache_db.bin").string());
+    g_cacheDBManager.LoadFromFile((std::filesystem::current_path() / RSX_CACHE_DB_FILENAME).string());
 
     RegisterAssetTypeBindings(&cli);
 
     if (!IS_NOGUI(&cli))
     {
+#if !defined(BUILD_NOGUI)
 #if defined(SPLASHSCREEN)
         DrawSplashScreen();
 #endif
 
         const HWND windowHandle = SetupWindow();
+        if (windowHandle == nullptr)
+        {
+            Log("** Failed to initialize SDL3/OpenGL 4.5 window.\n");
+            return EXIT_FAILURE;
+        }
 
         g_dxHandler = new CDXParentHandler(windowHandle);
         if (!g_dxHandler->SetupDeviceD3D())
         {
-            assertm(false, _T("Failed to setup D3D."));
+            assertm(false, _T("Failed to setup OpenGL RHI."));
             delete g_dxHandler;
+            ShutdownWindow();
             return EXIT_FAILURE;
         }
 
         CUIState& uiState = g_dxHandler->GetUIState();
-
-        // If there is no new version detected, this will stay as nullptr
         uiState.newVersionType = nullptr;
 
-#if !defined(_DEBUG) && !defined(NO_LIBCURL) // Update Checking should not run on debug as we probably don't care about updating
+#if !defined(_DEBUG) && !defined(NO_LIBCURL)
         if (!IS_NOGUI(&cli) && UtilsConfig->checkForUpdates && GetLatestGitHubReleaseInformation(&uiState.newVersionReleaseInfo))
         {
             const char* newVersionType = nullptr;
             if ((newVersionType = uiState.newVersionReleaseInfo.GetHighestDifferingVersionNumber()))
             {
                 uiState.newVersionType = newVersionType;
-
                 Log("** Found a new %s update: %s\n", newVersionType, uiState.newVersionReleaseInfo.tagName.c_str());
             }
         }
 #endif
 
         g_pInput->Init(windowHandle);
+        SDL_ShowWindow(windowHandle);
 
-        ShowWindow(windowHandle, SW_SHOWDEFAULT);
-        UpdateWindow(windowHandle);
-
+        IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImPlot::CreateContext();
         g_pImGuiHandler->SetStyle();
@@ -329,19 +285,18 @@ int main(int argc, char* argv[])
 
         ImGuiIO& io = ImGui::GetIO();
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard
-            /*| ImGuiConfigFlags_NavEnableGamepad*/
             | ImGuiConfigFlags_DockingEnable
             | ImGuiConfigFlags_ViewportsEnable;
 
-        GImGui->NavCursorVisible = false; // was NavDisableHighlight
+        GImGui->NavCursorVisible = false;
 
-        ImGui_ImplWin32_Init(windowHandle);
-        ImGui_ImplDX11_Init(g_dxHandler->GetDevice(), g_dxHandler->GetDeviceContext());
+        ImGui_ImplSDL3_InitForOpenGL(windowHandle, GetMainGLContext());
+        ImGui_ImplOpenGL3_Init("#version 450 core");
+#endif
     }
     else
     {
-        g_dxHandler = new CDXParentHandler(NULL);
-
+        g_dxHandler = new CDXParentHandler(nullptr);
         g_pImGuiHandler->SetNoImGui(true);
 
         const uint32_t totalThreadCount = CThread::GetConCurrentThreads();
@@ -369,25 +324,21 @@ int main(int argc, char* argv[])
 
     if (!IS_NOGUI(&cli))
     {
-        ImGui_ImplDX11_Shutdown();
-        ImGui_ImplWin32_Shutdown();
+#if !defined(BUILD_NOGUI)
+        ImGui_ImplOpenGL3_Shutdown();
+        ImGui_ImplSDL3_Shutdown();
         ImPlot::DestroyContext();
         ImGui::DestroyContext();
+#endif
     }
 
     delete g_dxHandler;
+    g_dxHandler = nullptr;
 
-	return EXIT_SUCCESS;
+    if (!IS_NOGUI(&cli))
+    {
+        ShutdownWindow();
+    }
+
+    return EXIT_SUCCESS;
 }
-
-int WINAPI WinMain(
-    _In_ HINSTANCE /*hInstance*/,
-    _In_opt_ HINSTANCE /*hPrevInstance*/,
-    _In_ LPSTR     /*lpCmdLine*/,
-    _In_ int       /*nCmdShow*/
-)
-{
-    return main(__argc, __argv);
-};
-
-#pragma warning(pop)

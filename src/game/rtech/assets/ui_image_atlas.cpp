@@ -412,7 +412,7 @@ void* PreviewUIImageAtlasAsset(CAsset* const asset, const bool firstFrameForAsse
         if (ImGui::BeginChild("Texture Preview", ImVec2(0.f, 0.f), true, ImGuiWindowFlags_HorizontalScrollbar))
         {
             const bool previewHovering = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
-            ImGui::Image(selectedUITexture->GetSRV(), ImVec2(imageWidth, imageHeight));
+            ImGui::Image(ToImTextureID(selectedUITexture->GetSRV()), ImVec2(imageWidth, imageHeight));
             if (previewHovering && ImGui::GetIO().KeyCtrl)
             {
                 const float wheel = ImGui::GetIO().MouseWheel;

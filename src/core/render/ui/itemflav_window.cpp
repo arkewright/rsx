@@ -490,7 +490,7 @@ static void ItemflavWnd_LegendsTab(CUIState* uiState)
                 ID3D11ShaderResourceView* const srv = character->iconTexture->GetSRV();
                 if (srv)
                 {
-                    ImGui::Image(srv, ImVec2(25, 25));
+                    ImGui::Image(ToImTextureID(srv), ImVec2(25, 25));
                     ImGui::SameLine();
                 }
             }

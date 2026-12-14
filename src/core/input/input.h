@@ -1,13 +1,18 @@
 #pragma once
+#include <core/render/d3d11_gl.h>
 #include <map>
+
+union SDL_Event;
 
 class CInput
 {
 public:
-	enum class KeyCode_t
+	enum class KeyCode_t : int
 	{
-		KEY_SHIFT = VK_SHIFT,
-		KEY_SPACE = VK_SPACE,
+		KEY_SHIFT = 0x10,
+		KEY_CONTROL = 0x11,
+		KEY_SPACE = 0x20,
+		KEY_HOME = 0x24,
 
 		KEY_0 = '0',
 		KEY_1,
@@ -47,11 +52,8 @@ public:
 		KEY_Y,
 		KEY_Z,
 
-		KEY_LWIN = VK_LWIN,
-
-		KEY_LSHIFT = VK_LSHIFT,
-		KEY_CONTROL = VK_CONTROL,
-		KEY_HOME = VK_HOME,
+		KEY_LWIN = 0x5B,
+		KEY_LSHIFT = 0xA0,
 	};
 
 	enum class MouseButton_t
@@ -59,20 +61,17 @@ public:
 		LEFT = 0,
 		MIDDLE = 1,
 		RIGHT = 2,
-
 	};
 
-	CInput() : mousedx(0), mousedy(0), keyboardCaptured(true), mouseCaptured(false), keyStates() {};
+	CInput() : mousedx(0), mousedy(0), keyboardCaptured(true), mouseCaptured(false), applyMouseInput(false), keyStates(), mouseStates() {}
 
-	LPARAM WndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
-
-	void Init(HWND hwnd) const;
+	void ProcessSDLEvent(SDL_Event const& ev);
+	void Init(HWND hwnd);
 	void Frame(float dt);
 
 	void OnKeyStateChanged(KeyCode_t key, bool state);
 	void OnMouseStateChanged(MouseButton_t button, bool state);
-public:
-	// get key state without any of the checks for whether we want the input
+
 	inline bool GetKeyStateRaw(KeyCode_t key)
 	{
 		return keyStates[key];
@@ -81,7 +80,7 @@ public:
 	inline bool GetKeyState(KeyCode_t key)
 	{
 		return keyboardCaptured && (!keyStates[KeyCode_t::KEY_LWIN] && keyStates[key]);
-	};
+	}
 
 	inline bool IsShiftPressed()
 	{
@@ -90,7 +89,7 @@ public:
 
 	inline void ClearKeyStates()
 	{
-		if(keyStates.size() > 0)
+		if (!keyStates.empty())
 			keyStates.clear();
 	}
 
@@ -99,29 +98,20 @@ public:
 		return mouseStates[button];
 	}
 
-	inline void SetCursorVisible(bool state)
-	{
-		if (state)
-			ShowCursor(TRUE);
-		else
-			while (ShowCursor(FALSE) >= 0);
-	}
+	void SetCursorVisible(bool state);
 
 public:
-
-	// mouse deltas
 	int mousedx;
 	int mousedy;
 
-	bool keyboardCaptured; // is the input being captured by the window
+	bool keyboardCaptured;
 	bool mouseCaptured;
 	bool applyMouseInput;
 
 private:
+	HWND windowHandle{nullptr};
 	std::map<KeyCode_t, bool> keyStates;
 	std::map<MouseButton_t, bool> mouseStates;
 };
-
-
 
 extern CInput* g_pInput;

@@ -1,6 +1,11 @@
 #include <pch.h>
 #include <core/filehandling/export.h>
 #include <core/render/dx.h>
+#include <future>
+
+#if !defined(BUILD_NOGUI)
+#include <SDL3/SDL.h>
+#endif
 
 extern CBufferManager g_BufferManager;
 
@@ -79,38 +84,103 @@ void HandleListExportPakAssets(const HWND handle, std::vector<CGlobalAssetData::
     HandleListExport(handle, assetNames);
 }
 
+namespace
+{
+#if !defined(BUILD_NOGUI)
+struct SaveDialogContext
+{
+    HWND window{nullptr};
+    std::promise<std::pair<bool, std::string>> promise;
+};
+
+static constexpr SDL_DialogFileFilter kRsxSaveTxtFilters[] = {
+    {"Text File (*.txt)", "txt"},
+    {"All Files", "*"},
+};
+
+void SDLCALL OnSDLSaveDialogFinished(void *userdata, char const *const *filelist, int)
+{
+    auto *ctx = static_cast<SaveDialogContext *>(userdata);
+    if (filelist == nullptr)
+    {
+        ctx->promise.set_value({false, {}});
+        return;
+    }
+    if (*filelist == nullptr)
+    {
+        ctx->promise.set_value({true, {}});
+        return;
+    }
+    ctx->promise.set_value({true, std::string{*filelist}});
+}
+
+void SDLCALL TriggerSDLSaveDialogOnMain(void *userdata)
+{
+    auto *ctx = static_cast<SaveDialogContext *>(userdata);
+    SDL_ShowSaveFileDialog(
+        &OnSDLSaveDialogFinished,
+        ctx,
+        ctx->window,
+        kRsxSaveTxtFilters,
+        static_cast<int>(std::size(kRsxSaveTxtFilters)),
+        "asset_list.txt");
+}
+
+std::string RunZenitySaveFallback()
+{
+    FILE *pipe = ::popen(
+        "zenity --file-selection --save --confirm-overwrite --filename='asset_list.txt' "
+        "--title='Save Asset List' --file-filter='Text File (*.txt) | *.txt' 2>/dev/null",
+        "r");
+    if (pipe == nullptr)
+        return {};
+    char lineBuf[4096];
+    std::string out;
+    if (std::fgets(lineBuf, sizeof(lineBuf), pipe) != nullptr)
+    {
+        out = lineBuf;
+        while (not out.empty() and (out.back() == '\n' or out.back() == '\r'))
+            out.pop_back();
+    }
+    ::pclose(pipe);
+    return out;
+}
+#endif
+} // namespace
+
 void HandleListExport(const HWND handle, const std::vector<std::string>& listElements)
 {
-    // We are in pak load now.
-    //inJobAction = true;
-
-    CManagedBuffer* fileNames = g_BufferManager.ClaimBuffer();
-    memset(fileNames->Buffer(), 0, CBufferManager::MaxBufferSize());
-
-    OPENFILENAMEA openFileName = {};
-
-    openFileName.lStructSize = sizeof(OPENFILENAMEA);
-    openFileName.hwndOwner = handle;
-    openFileName.lpstrFilter = "Text File (*.txt)\0*.txt\0";
-    openFileName.lpstrFile = fileNames->Buffer();
-    openFileName.nMaxFile = static_cast<DWORD>(CBufferManager::MaxBufferSize());
-    openFileName.Flags = OFN_EXPLORER | OFN_NOCHANGEDIR;
-    openFileName.lpstrDefExt = "";
-
-    if (GetSaveFileNameA(&openFileName))
+    std::string listPath;
+    if (char const *mockSavePath = std::getenv("RSX_SAVE_DIALOG_PATH"); mockSavePath and mockSavePath[0] != '\0')
     {
-        std::string listPath(fileNames->Buffer());
+        listPath = mockSavePath;
+    }
+#if !defined(BUILD_NOGUI)
+    else
+    {
+        SaveDialogContext ctx{.window = handle, .promise = {}};
+        auto fut = ctx.promise.get_future();
+        if (SDL_RunOnMainThread(&TriggerSDLSaveDialogOnMain, &ctx, true))
+        {
+            auto [ok, chosen] = fut.get();
+            listPath = ok ? std::move(chosen) : RunZenitySaveFallback();
+        }
+        else
+        {
+            listPath = RunZenitySaveFallback();
+        }
+    }
+#else
+    UNUSED(handle);
+#endif
 
+    if (not listPath.empty())
+    {
         std::ofstream ofs(listPath, std::ios::out);
-
-        // Iterate over all elements of our string vector and write them to the selected file
-        for (auto& str : listElements)
+        for (auto const &str : listElements)
         {
             ofs << str << "\n";
         }
-
         ofs.close();
     }
-
-    g_BufferManager.RelieveBuffer(fileNames);
 }

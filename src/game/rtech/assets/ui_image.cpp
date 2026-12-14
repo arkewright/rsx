@@ -609,7 +609,7 @@ void* PreviewUIImageAsset(CAsset* const asset, const bool firstFrameForAsset)
         if (ImGui::BeginChild("Image Preview", ImVec2(0.f, 0.f), true, ImGuiWindowFlags_HorizontalScrollbar))
         {
             const bool previewHovering = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
-            ImGui::Image(selectedUITxtr->GetSRV(), ImVec2(imageWidth, imageHeight));
+            ImGui::Image(ToImTextureID(selectedUITxtr->GetSRV()), ImVec2(imageWidth, imageHeight));
             if (previewHovering && ImGui::GetIO().KeyCtrl)
             {
                 const float wheel = ImGui::GetIO().MouseWheel;

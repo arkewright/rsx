@@ -1,91 +1,111 @@
 #include <pch.h>
 #include <core/input/input.h>
 #include <core/render/dx.h>
-
-#include <hidusage.h>
 #include <imgui.h>
-#define LODWORD(x)  (*((uint32_t*)&(x)))
+
+#if !defined(BUILD_NOGUI)
+#include <SDL3/SDL.h>
+#endif
 
 extern CDXParentHandler* g_dxHandler;
 
-LPARAM CInput::WndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+namespace
 {
-	UNUSED(hwnd);
-	UNUSED(lParam);
+#if !defined(BUILD_NOGUI)
+std::optional<CInput::KeyCode_t> MapSDLKeycode(SDL_Keycode key) noexcept
+{
+	if (key >= SDLK_0 and key <= SDLK_9)
+		return static_cast<CInput::KeyCode_t>('0' + (key - SDLK_0));
+	if (key >= SDLK_A and key <= SDLK_Z)
+		return static_cast<CInput::KeyCode_t>('A' + (key - SDLK_A));
 
-	switch (uMsg)
+	switch (key)
 	{
-	case WM_KEYDOWN:
-	case WM_KEYUP:
-	{
-		KeyCode_t key = static_cast<KeyCode_t>(wParam);
-
-		bool keyState = uMsg == WM_KEYDOWN;
-
-		this->OnKeyStateChanged(key, keyState);
-
-		break;
+	case SDLK_LSHIFT: return CInput::KeyCode_t::KEY_LSHIFT;
+	case SDLK_RSHIFT: return CInput::KeyCode_t::KEY_SHIFT;
+	case SDLK_LCTRL:
+	case SDLK_RCTRL:  return CInput::KeyCode_t::KEY_CONTROL;
+	case SDLK_SPACE:  return CInput::KeyCode_t::KEY_SPACE;
+	case SDLK_HOME:   return CInput::KeyCode_t::KEY_HOME;
+	case SDLK_LGUI:
+	case SDLK_RGUI:   return CInput::KeyCode_t::KEY_LWIN;
+	default:          return std::nullopt;
 	}
-	case WM_INPUT:
+}
+#endif
+} // namespace
+
+void CInput::ProcessSDLEvent(SDL_Event const& ev)
+{
+#if !defined(BUILD_NOGUI)
+	switch (ev.type)
 	{
-		// if no mouse capture, break early so we don't have any expensive allocation or retrieval
-		//if (!mouseCaptured)
-		//	break;
-
-		// get the size of the buffer we need
-		UINT size = sizeof(RAWINPUT);
-
-		// since we only capture raw mouse input, we only need sizeof(RAWINPUT)
-		char data[sizeof(RAWINPUT)];
-		GetRawInputData((HRAWINPUT)lParam, RID_INPUT, &data, &size, sizeof(RAWINPUTHEADER));
-
-		RAWINPUT* rawInput = reinterpret_cast<RAWINPUT*>(data);
-		if (rawInput->header.dwType == RIM_TYPEMOUSE)
+	case SDL_EVENT_KEY_DOWN:
+	case SDL_EVENT_KEY_UP:
+	{
+		if (auto const mapped = MapSDLKeycode(ev.key.key))
 		{
-			// accumulate mouse deltas
-			this->mousedx += rawInput->data.mouse.lLastX;
-			this->mousedy += rawInput->data.mouse.lLastY;
+			this->OnKeyStateChanged(*mapped, ev.type == SDL_EVENT_KEY_DOWN);
 		}
-
 		break;
 	}
-	case WM_RBUTTONDOWN:
-	case WM_RBUTTONUP:
+	case SDL_EVENT_MOUSE_MOTION:
 	{
-		this->OnMouseStateChanged(MouseButton_t::RIGHT, uMsg == WM_RBUTTONDOWN);
+		this->mousedx += static_cast<int>(std::lround(ev.motion.xrel));
+		this->mousedy += static_cast<int>(std::lround(ev.motion.yrel));
 		break;
 	}
-	case WM_LBUTTONDOWN:
-	case WM_LBUTTONUP:
+	case SDL_EVENT_MOUSE_BUTTON_DOWN:
+	case SDL_EVENT_MOUSE_BUTTON_UP:
 	{
-		this->OnMouseStateChanged(MouseButton_t::LEFT, uMsg == WM_LBUTTONDOWN);
+		bool const pressed = (ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
+		if (ev.button.button == SDL_BUTTON_LEFT)
+			this->OnMouseStateChanged(MouseButton_t::LEFT, pressed);
+		else if (ev.button.button == SDL_BUTTON_MIDDLE)
+			this->OnMouseStateChanged(MouseButton_t::MIDDLE, pressed);
+		else if (ev.button.button == SDL_BUTTON_RIGHT)
+			this->OnMouseStateChanged(MouseButton_t::RIGHT, pressed);
 		break;
 	}
-	case WM_KILLFOCUS:
+	case SDL_EVENT_WINDOW_FOCUS_LOST:
 	{
-		// if we lose focus to the window, another window will receive the input events, so for the extra viewport windows
-		// if they gain focus and we are still in the mouseCaptured state, you have a hard time exiting the mouse capture.
 		this->SetCursorVisible(true);
 		ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
 		mouseCaptured = false;
-
 		this->ClearKeyStates();
 		break;
 	}
+	default:
+		break;
 	}
-
-	return 0;
+#else
+	UNUSED(ev);
+#endif
 }
 
-void CInput::Init(HWND hwnd) const
+void CInput::Init(HWND hwnd)
 {
-	RAWINPUTDEVICE rid{};
-	rid.usUsagePage = 1;
-	rid.usUsage = HID_USAGE_GENERIC_MOUSE;
-	rid.dwFlags = 0;
-	rid.hwndTarget = hwnd;
+	windowHandle = hwnd;
+}
 
-	RegisterRawInputDevices(&rid, 1, sizeof(rid));
+void CInput::SetCursorVisible(bool state)
+{
+#if !defined(BUILD_NOGUI)
+	if (state)
+	{
+		if (windowHandle != nullptr)
+			SDL_SetWindowRelativeMouseMode(windowHandle, false);
+		SDL_ShowCursor();
+	}
+	else
+	{
+		if (windowHandle != nullptr)
+			SDL_SetWindowRelativeMouseMode(windowHandle, true);
+		SDL_HideCursor();
+	}
+#else
+	UNUSED(state);
+#endif
 }
 
 void CInput::Frame(float dt)
@@ -97,20 +117,8 @@ void CInput::Frame(float dt)
 #else
 	const bool applyMouseRotation = applyMouseInput && mouseCaptured;
 #endif
-	if(applyMouseRotation)
-		g_dxHandler->GetCamera()->AddRotation(mousedx * 0.005f, mousedy * 0.005f, 0);
-
-	if (this->mouseCaptured)
-	{
-		if (GetActiveWindow() != NULL)
-		{
-			RECT rect{};
-			GetWindowRect(g_dxHandler->GetWindowHandle(), &rect);
-			int cx = (rect.left + rect.right) / 2;
-			int cy = (rect.bottom + rect.top) / 2;
-			SetCursorPos(cx, cy);
-		}
-	}
+	if (applyMouseRotation && g_dxHandler && g_dxHandler->GetCamera())
+		g_dxHandler->GetCamera()->AddRotation(static_cast<float>(mousedx) * 0.005f, static_cast<float>(mousedy) * 0.005f, 0.f);
 
 	mousedx = 0;
 	mousedy = 0;
@@ -118,12 +126,9 @@ void CInput::Frame(float dt)
 
 void CInput::OnKeyStateChanged(CInput::KeyCode_t key, bool state)
 {
-	// if state isnt changing dont bother running any further code
-	// this prevents any future input callbacks from being called multiple times incorrectly
 	if (GetKeyState(key) == state)
 		return;
 
-	// if ImGui is capturing keyboard input, we don't want to accept any input changes
 	if (ImGui::GetIO().WantCaptureKeyboard)
 		return;
 
@@ -135,7 +140,6 @@ void CInput::OnMouseStateChanged(CInput::MouseButton_t button, bool state)
 	if (GetMouseButtonState(button) == state)
 		return;
 
-	// Only allow a mouse button to be released when ImGui has focus. this may cause more problems than it solves but meh
 	if (!applyMouseInput)
 		return;
 

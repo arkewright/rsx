@@ -245,13 +245,18 @@ void Preview_Model(CDXDrawData* drawData, float dt)
             iterator++;
     }
 
+    // Restore main framebuffer and solid fill state before ImGui samples previewFrameBufferSRV
+    ID3D11RenderTargetView* const mainRTV = g_dxHandler->GetMainView();
+    ctx->OMSetRenderTargets(1u, &mainRTV, g_dxHandler->GetDepthStencilView());
+    ctx->RSSetState(g_dxHandler->GetRasterizerState());
+
     if (g_dxHandler->GetPreviewFrameBuffer())
     {
         const ImVec2 windowPos = ImGui::GetWindowPos();
         const ImVec2 windowSize = ImGui::GetWindowSize();
         const ImVec2 initCursorPos = ImGui::GetCursorPos();
 
-        ImGui::Image(g_dxHandler->GetPreviewFrameBufferSRV(), avail);
+        ImGui::Image(ToImTextureID(g_dxHandler->GetPreviewFrameBufferSRV()), avail);
 
         // Must immediately follow the ImGui::Image call as ImGui looks for the last item drawn
         const bool isSceneHovered = ImGui::IsItemHovered();

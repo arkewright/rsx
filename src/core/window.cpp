@@ -1,117 +1,166 @@
 #include <pch.h>
 #include <core/window.h>
-#include <core/render/dx.h>
-#include <thirdparty/imgui/imgui.h>
-#include <core/input/input.h>
-#include <resource.h>
+#include <png.h>
 
-extern std::atomic<bool> inJobAction;
+#if !defined(BUILD_NOGUI)
+#include <SDL3/SDL.h>
+#endif
+
+namespace
+{
+#if !defined(BUILD_NOGUI)
+SDL_Window *g_mainWindow = nullptr;
+SDL_GLContext g_mainGlContext = nullptr;
+
+void TryLoadWindowIconFromIco(SDL_Window *window)
+{
+    std::error_code ec;
+    std::vector<std::filesystem::path> candidates = {
+        "resources/icon.ico",
+        "src/resources/icon.ico",
+    };
+    if (auto exePath = std::filesystem::read_symlink("/proc/self/exe", ec); not ec)
+    {
+        auto const dir = exePath.parent_path();
+        candidates.push_back(dir / "resources/icon.ico");
+        candidates.push_back(dir / "../src/resources/icon.ico");
+        candidates.push_back(dir / "../../src/resources/icon.ico");
+    }
+
+    std::filesystem::path icoPath;
+    for (auto const &c : candidates)
+    {
+        if (std::filesystem::exists(c, ec))
+        {
+            icoPath = c;
+            break;
+        }
+    }
+    if (icoPath.empty())
+        return;
+
+    std::ifstream ifs(icoPath, std::ios::binary);
+    if (not ifs.is_open())
+        return;
+    std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(ifs)), std::istreambuf_iterator<char>());
+    if (bytes.size() < 22u)
+        return;
+
+    std::uint32_t imgSize = 0u;
+    std::uint32_t imgOffset = 0u;
+    std::memcpy(&imgSize, bytes.data() + 14, 4);
+    std::memcpy(&imgOffset, bytes.data() + 18, 4);
+    if (imgOffset + imgSize > bytes.size() or imgSize < 8u)
+        return;
+
+    static constexpr std::uint8_t kPngSig[8] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+    if (std::memcmp(bytes.data() + imgOffset, kPngSig, 8) != 0)
+        return;
+
+    png_image image{};
+    image.version = PNG_IMAGE_VERSION;
+    if (png_image_begin_read_from_memory(&image, bytes.data() + imgOffset, imgSize) == 0)
+        return;
+
+    image.format = PNG_FORMAT_RGBA;
+    std::vector<std::uint8_t> rgba(PNG_IMAGE_SIZE(image));
+    if (png_image_finish_read(&image, nullptr, rgba.data(), 0, nullptr) != 0)
+    {
+        if (SDL_Surface *surf = SDL_CreateSurfaceFrom(
+                static_cast<int>(image.width),
+                static_cast<int>(image.height),
+                SDL_PIXELFORMAT_RGBA32,
+                rgba.data(),
+                static_cast<int>(image.width * 4u)))
+        {
+            SDL_SetWindowIcon(window, surf);
+            SDL_DestroySurface(surf);
+        }
+    }
+    png_image_free(&image);
+}
+#endif
+} // namespace
 
 const POINT GetCenterOfNearestScreen(const POINT& windowSize)
 {
-    POINT curPos = {};
-    GetCursorPos(&curPos);
-
-    const HMONITOR monitorHandle = MonitorFromPoint(curPos, MONITOR_DEFAULTTONEAREST);
-    assert(monitorHandle);
-
-    MONITORINFO monitorInfo = {};
-    monitorInfo.cbSize = sizeof(MONITORINFO);
-    GetMonitorInfo(monitorHandle, &monitorInfo);
-
-    curPos.x = std::max(monitorInfo.rcWork.left, (monitorInfo.rcWork.left + monitorInfo.rcWork.right) / 2 - windowSize.x / 2);
-    curPos.y = std::max(monitorInfo.rcWork.top, (monitorInfo.rcWork.top + monitorInfo.rcWork.bottom) / 2 - windowSize.y / 2);
-    return curPos;
+    UNUSED(windowSize);
+    return POINT{0, 0};
 }
 
-
-extern CDXParentHandler* g_dxHandler;
-extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
-LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
+const HMONITOR GetNearestMonitorFromWindowHandle(const HWND)
 {
-    if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam))
-        return true;
-
-    switch (msg)
-    {
-    case WM_DESTROY:
-    {
-        PostQuitMessage(0);
-        return 0;
-    }
-    case WM_MOVE:
-    {
-        g_dxHandler->HandleWindowChange(hWnd);
-
-        return 0;
-    }
-    case WM_SIZE:
-    {
-        if (wParam == SIZE_MINIMIZED)
-            return 0;
-
-        assertm(g_dxHandler, "DX Global is invalid");
-        g_dxHandler->HandleResize(LOWORD(lParam), HIWORD(lParam));
-        return 0;
-    }
-    case WM_SYSCOMMAND:
-    {
-        if ((wParam & 0xfff0) == SC_KEYMENU) // Disable ALT application menu
-            return 0;
-        break;
-    }
-    case WM_KILLFOCUS:
-    case WM_KEYDOWN:
-    case WM_KEYUP:
-    case WM_LBUTTONDOWN:
-    case WM_LBUTTONUP:
-    case WM_RBUTTONDOWN:
-    case WM_RBUTTONUP:
-    case WM_INPUT:
-    {
-        return g_pInput->WndProc(hWnd, msg, wParam, lParam);
-    }
-    }
-
-    return DefWindowProcW(hWnd, msg, wParam, lParam);
-}
-
-const HMONITOR GetNearestMonitorFromWindowHandle(const HWND hWND)
-{
-    return MonitorFromWindow(hWND, MONITOR_DEFAULTTONEAREST);
+    return reinterpret_cast<HMONITOR>(static_cast<std::uintptr_t>(1u));
 }
 
 const HWND SetupWindow()
 {
-    WNDCLASSEXW windowClass;
-    windowClass.cbSize = sizeof(WNDCLASSEXW);
-    windowClass.style = CS_CLASSDC;
-    windowClass.lpfnWndProc = WndProc;
-    windowClass.cbClsExtra = 0;
-    windowClass.cbWndExtra = 0;
-    windowClass.hInstance = GetModuleHandle(nullptr);
-    windowClass.hIcon = LoadIcon(windowClass.hInstance, MAKEINTRESOURCE(IDI_ICON1));
-    windowClass.hCursor = nullptr;
-    windowClass.hbrBackground = nullptr;
-    windowClass.lpszMenuName = nullptr;
-    windowClass.lpszClassName = L"reSource Xtractor";
-    windowClass.hIconSm = nullptr;
+#if !defined(BUILD_NOGUI)
+    if (not SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS))
+    {
+        Log("** SDL_Init failed: %s\n", SDL_GetError());
+        return nullptr;
+    }
 
-    constexpr POINT windowSize = { 1336, 768 };
-    const POINT windowPos = GetCenterOfNearestScreen(windowSize);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 5);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+    SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
 
-    RegisterClassExW(&windowClass);
+    SDL_WindowFlags const winFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN;
+    g_mainWindow = SDL_CreateWindow("reSource Xtractor", 1336, 768, winFlags);
+    if (g_mainWindow == nullptr)
+    {
+        Log("** SDL_CreateWindow failed: %s\n", SDL_GetError());
+        return nullptr;
+    }
 
-    HWND wnd = CreateWindowW(
-        windowClass.lpszClassName,
-        L"reSource Xtractor",
-        WS_OVERLAPPEDWINDOW,
-        windowPos.x, windowPos.y,
-        windowSize.x, windowSize.y,
-        nullptr, nullptr,
-        windowClass.hInstance,
-        nullptr
-    );
+    SDL_SetWindowPosition(g_mainWindow, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+    TryLoadWindowIconFromIco(g_mainWindow);
 
-    return wnd;
+    g_mainGlContext = SDL_GL_CreateContext(g_mainWindow);
+    if (g_mainGlContext == nullptr)
+    {
+        Log("** SDL_GL_CreateContext (4.5 Core) failed: %s\n", SDL_GetError());
+        SDL_DestroyWindow(g_mainWindow);
+        g_mainWindow = nullptr;
+        return nullptr;
+    }
+
+    SDL_GL_MakeCurrent(g_mainWindow, g_mainGlContext);
+    SDL_GL_SetSwapInterval(1);
+
+    return g_mainWindow;
+#else
+    return nullptr;
+#endif
+}
+
+void* GetMainGLContext()
+{
+#if !defined(BUILD_NOGUI)
+    return g_mainGlContext;
+#else
+    return nullptr;
+#endif
+}
+
+void ShutdownWindow()
+{
+#if !defined(BUILD_NOGUI)
+    if (g_mainGlContext != nullptr)
+    {
+        SDL_GL_DestroyContext(g_mainGlContext);
+        g_mainGlContext = nullptr;
+    }
+    if (g_mainWindow != nullptr)
+    {
+        SDL_DestroyWindow(g_mainWindow);
+        g_mainWindow = nullptr;
+    }
+    SDL_Quit();
+#endif
 }
