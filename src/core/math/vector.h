@@ -15,7 +15,7 @@ public:
 	Vector(float inFl) : x(inFl), y(inFl), z(inFl) {};
 	constexpr Vector(float inX, float inY, float inZ) : x(inX), y(inY), z(inZ) {};
 	Vector(const Vector& vecIn) : x(vecIn.x), y(vecIn.y), z(vecIn.z) {};
-	Vector(const XMVECTOR& vecIn) : x(vecIn.m128_f32[0]), y(vecIn.m128_f32[1]), z(vecIn.m128_f32[2]) {};
+	Vector(const XMVECTOR& vecIn) : x(XMVectorGetX(vecIn)), y(XMVectorGetY(vecIn)), z(XMVectorGetZ(vecIn)) {};
 	~Vector() {};
 
 	void Init(float inFl = 0.0f) { x = inFl; y = inFl; z = inFl; } // init float members with a value of f
@@ -68,7 +68,7 @@ public:
 	};
 
 #ifdef MATH_USE_DX
-	inline XMVECTOR AsXMVector() const { return XMVECTOR{ x,y,z }; };
+	inline XMVECTOR AsXMVector() const { return XMVectorSet(x, y, z, 0.0f); };
 #endif // DirectXMath
 };
 

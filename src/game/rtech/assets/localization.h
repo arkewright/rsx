@@ -17,7 +17,7 @@ struct LocalizationHeader_t
     int f;
     size_t numEntries;
     LocalizationEntry_t* entries;
-    wchar_t* strings;
+    char16_t* strings;
     char unk28[16];
 };
 
@@ -31,7 +31,7 @@ struct LocalizationAsset
     int numStrings;
     size_t numEntries;
     LocalizationEntry_t* entries;
-    wchar_t* strings;
+    char16_t* strings;
 
     std::unordered_map<uint64_t, std::string> entryMap;
 

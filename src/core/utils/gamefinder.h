@@ -1,5 +1,5 @@
 #pragma once
-#include "ValveFileVDF/vdf_parser.hpp"
+#include <valvefilevdf/vdf_parser.hpp>
 
 const std::unordered_map<std::string, const char*> STEAM_APP_IDS = {
 	//{"1454890", "Titanfall"}, // Titanfall - we're not quite there yet with R1 support so let's hold off for now!
@@ -11,10 +11,10 @@ enum class GameFinderGame_e : uint32_t
 {
 	INVALID = 0,
 
-	TITANFALL_1, // erm actually it's called Titanfall
+	TITANFALL_1,
 	TITANFALL_2,
 
-	APEX_LEGENDS = 5, // i can be very funny sometimes
+	APEX_LEGENDS = 5,
 };
 
 enum class GameDistributionPlatform_e : uint32_t
@@ -35,103 +35,118 @@ struct GameFinderResults_s
 	std::vector<GameDescriptor_s> gameDescriptors;
 };
 
-inline void GameFinder_AddGameTypeFromFiles(GameFinderResults_s::GameDescriptor_s* const gameDescriptor)
+inline void GameFinder_AddGameTypeFromFiles(GameFinderResults_s::GameDescriptor_s* const gameDescriptor, std::string_view const appId = {})
 {
-	// Discover the type of game! Sure I could just use the steam app id to determine this
-	// but like what if I didn't do that
-
-	/*
-	if (std::filesystem::exists(gameDescriptor->gamePath / "Titanfall.exe"))
-	{
-		gameDescriptor->gameType = GameFinderGame_e::TITANFALL_1;
-	}
-	else
-	*/
-	if (std::filesystem::exists(gameDescriptor->gamePath / "Titanfall2.exe"))
+	std::error_code ec;
+	if (std::filesystem::exists(gameDescriptor->gamePath / "Titanfall2.exe", ec) or appId == "1237970")
 	{
 		gameDescriptor->gameType = GameFinderGame_e::TITANFALL_2;
 	}
-	else if (std::filesystem::exists(gameDescriptor->gamePath / "r5apexdata.bin"))
+	else if (std::filesystem::exists(gameDescriptor->gamePath / "r5apexdata.bin", ec)
+		or std::filesystem::exists(gameDescriptor->gamePath / "r5apex.exe", ec)
+		or std::filesystem::exists(gameDescriptor->gamePath / "r5apex_dx12.exe", ec)
+		or appId == "1172470")
 	{
 		gameDescriptor->gameType = GameFinderGame_e::APEX_LEGENDS;
 	}
+	else
+	{
+		gameDescriptor->gameType = GameFinderGame_e::INVALID;
+	}
+}
+
+inline std::optional<std::filesystem::path> GameFinder_LocateLinuxSteamRoot()
+{
+	std::vector<std::filesystem::path> candidates;
+	if (char const *envSteam = std::getenv("RSX_STEAM_PATH"); envSteam and envSteam[0] != '\0')
+	{
+		candidates.emplace_back(envSteam);
+	}
+	if (char const *xdgData = std::getenv("XDG_DATA_HOME"); xdgData and xdgData[0] != '\0')
+	{
+		candidates.push_back(std::filesystem::path(xdgData) / "Steam");
+	}
+	if (char const *home = std::getenv("HOME"); home and home[0] != '\0')
+	{
+		std::filesystem::path const homePath{home};
+		candidates.push_back(homePath / ".local/share/Steam");
+		candidates.push_back(homePath / ".steam/steam");
+		candidates.push_back(homePath / ".steam/root");
+		candidates.push_back(homePath / ".var/app/com.valvesoftware.Steam/.local/share/Steam");
+	}
+
+	std::error_code ec;
+	for (auto const &candidate : candidates)
+	{
+		if (std::filesystem::exists(candidate / "steamapps" / "libraryfolders.vdf", ec))
+			return candidate;
+		if (std::filesystem::exists(candidate / "config" / "libraryfolders.vdf", ec))
+			return candidate;
+	}
+	return std::nullopt;
 }
 
 inline bool GameFinder_FindAllCompatibleSteamGames(GameFinderResults_s* const results)
 {
 	assert(results);
 
-	wchar_t buf[1024];
-	DWORD bufSize = ARRAYSIZE(buf);
-
-	if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Valve\\Steam", L"SteamPath", RRF_RT_ANY, NULL, &buf, &bufSize))
+	auto const steamRootOpt = GameFinder_LocateLinuxSteamRoot();
+	if (not steamRootOpt.has_value())
 	{
 		Log("GameFinder: Failed to locate steam installation\n");
 		return false;
 	}
 
-	std::filesystem::path steamInstallationPath = buf;
-	
-	if (!std::filesystem::exists(steamInstallationPath / "steamapps" / "libraryfolders.vdf"))
-	{
-		Log("GameFinder: Failed to locate libraryfolders.vdf within steamapps directory\n");
-		return false;
-	}
+	std::error_code ec;
+	std::filesystem::path vdfPath = *steamRootOpt / "steamapps" / "libraryfolders.vdf";
+	if (not std::filesystem::exists(vdfPath, ec))
+		vdfPath = *steamRootOpt / "config" / "libraryfolders.vdf";
 
-	std::ifstream lfStream(steamInstallationPath / "steamapps" / "libraryfolders.vdf", std::ios::in);
-
-	if (!lfStream.is_open())
+	std::ifstream lfStream(vdfPath, std::ios::in);
+	if (not lfStream.is_open())
 	{
 		Log("GameFinder: Failed to open libraryfolders.vdf\n");
 		return false;
 	}
 
-	/*
-	"libraryfolders"
-	{
-		"0"
-		{
-			"path" "C:\\Program Files (x86)\\Steam"
-			// ...
-			"apps"
-			{
-				"appid1" "size"
-				"appid2" "size"
-				// ...
-			}
-		}
-	}
-	*/
-
 	auto root = tyti::vdf::read(lfStream);
+	if (root.name != "libraryfolders")
+		return false;
 
-	assert(root.name == "libraryfolders");
-
+	std::unordered_set<std::string> seenCanonicalPaths;
 	for (auto& child : root.childs)
 	{
-		assert(child.second->childs.contains("apps"));
+		if (not child.second or not child.second->childs.contains("apps"))
+			continue;
 
-		std::filesystem::path libraryPath = child.second->attribs["path"];
-		libraryPath /= "steamapps\\common";
+		auto pathIt = child.second->attribs.find("path");
+		if (pathIt == child.second->attribs.end())
+			continue;
+
+		std::filesystem::path const libraryPath = std::filesystem::path(pathIt->second) / "steamapps" / "common";
 
 		for (auto& app : child.second->childs["apps"]->attribs)
 		{
 			if (auto it = STEAM_APP_IDS.find(app.first); it != STEAM_APP_IDS.end())
 			{
-				std::filesystem::path gamePath = libraryPath / it->second;
-				if (std::filesystem::exists(gamePath))
+				std::filesystem::path const gamePath = libraryPath / it->second;
+				if (std::filesystem::exists(gamePath, ec))
 				{
-					GameFinderResults_s::GameDescriptor_s gameDescriptor;
+					auto const canonical = std::filesystem::weakly_canonical(gamePath, ec).string();
+					if (not seenCanonicalPaths.insert(canonical).second)
+						continue;
+
+					GameFinderResults_s::GameDescriptor_s gameDescriptor{};
 					gameDescriptor.gamePath = gamePath;
 					gameDescriptor.gameDistributionPlatform = GameDistributionPlatform_e::STEAM;
-					GameFinder_AddGameTypeFromFiles(&gameDescriptor);
+					GameFinder_AddGameTypeFromFiles(&gameDescriptor, app.first);
 
-					results->gameDescriptors.emplace_back(gameDescriptor);
+					if (gameDescriptor.gameType != GameFinderGame_e::INVALID)
+						results->gameDescriptors.emplace_back(std::move(gameDescriptor));
 				}
 			}
 		}
 	}
-
 
 	return true;
 }
@@ -139,75 +154,23 @@ inline bool GameFinder_FindAllCompatibleSteamGames(GameFinderResults_s* const re
 inline bool GameFinder_FindAllCompatibleEAGames(GameFinderResults_s* const results)
 {
 	assert(results);
-
-	constexpr std::wstring_view EAInstallerDataNames[] =
+	// EA Desktop has no native Linux registry installation; Wine/Lutris users can open files directly or set RSX_EA_GAME_PATH.
+	if (char const *eaPathEnv = std::getenv("RSX_EA_GAME_PATH"); eaPathEnv and eaPathEnv[0] != '\0')
 	{
-		L"Titanfall2",
-		L"Apex"
-	};
-
-	HKEY parentKey;
-	if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"Software\\Respawn", 0, KEY_READ, &parentKey) != ERROR_SUCCESS)
-	{
-		Log("GameFinder: No Software\\Respawn subkey.\n");
-		return false;
-	}
-
-	wchar_t subKeyName[MAX_PATH];
-	DWORD subKeyNameLen = ARRAYSIZE(subKeyName);
-
-	for (DWORD idx = 0;; ++idx)
-	{
-		// RegEnumKeyExW expects the subKeyNameLen to be the initial size of subKeyName.
-		subKeyNameLen = ARRAYSIZE(subKeyName);
-
-		LSTATUS result = RegEnumKeyExW(parentKey, idx, subKeyName, &subKeyNameLen, nullptr, nullptr, nullptr, nullptr);
-		if (result == ERROR_NO_MORE_ITEMS)
+		std::error_code ec;
+		std::filesystem::path const gamePath{eaPathEnv};
+		if (std::filesystem::exists(gamePath, ec))
 		{
-			break;
-		}
-
-		if (result != ERROR_SUCCESS)
-		{
-			Log("GameFinder: Unexpected result in regkey enumeration of %ld.\n", result );
-			break;
-		}
-
-		const auto it = std::ranges::find(EAInstallerDataNames, subKeyName);
-		if (it != std::end(EAInstallerDataNames))
-		{
-			HKEY subKey;
-			if (result = RegOpenKeyExW(parentKey, subKeyName, 0, KEY_READ, &subKey);
-				result != ERROR_SUCCESS)
+			GameFinderResults_s::GameDescriptor_s desc{};
+			desc.gamePath = gamePath;
+			desc.gameDistributionPlatform = GameDistributionPlatform_e::EA;
+			GameFinder_AddGameTypeFromFiles(&desc);
+			if (desc.gameType != GameFinderGame_e::INVALID)
 			{
-				Log("GameFinder: Opening subkey %lc failed with %ld\n", subKeyName, result);
-				return false;
+				results->gameDescriptors.emplace_back(std::move(desc));
+				return true;
 			}
-
-			wchar_t installDir[MAX_PATH];
-			DWORD installDirLen = ARRAYSIZE(installDir);
-			if (result = RegGetValueW(subKey, nullptr, L"Install Dir", RRF_RT_REG_SZ, nullptr, installDir, &installDirLen);
-				result != ERROR_SUCCESS)
-			{
-				Log("GameFinder: Failed to get 'Install Dir' string from %lc, failing with %ld\n", subKeyName, result);
-				return false;
-			}
-
-			std::filesystem::path gamePath = installDir;
-			if (std::filesystem::exists(gamePath))
-			{
-				GameFinderResults_s::GameDescriptor_s gameDescriptor;
-				gameDescriptor.gamePath = gamePath;
-				gameDescriptor.gameDistributionPlatform = GameDistributionPlatform_e::EA;
-				GameFinder_AddGameTypeFromFiles(&gameDescriptor);
-
-				results->gameDescriptors.emplace_back(gameDescriptor);
-			}
-
-			RegCloseKey(subKey);
 		}
 	}
-	RegCloseKey(parentKey);
-
-	return true;
+	return false;
 }

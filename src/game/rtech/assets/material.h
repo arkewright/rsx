@@ -111,7 +111,7 @@ struct MaterialBlendState_t
 // Disabled alignment warning.
 DISABLE_WARNING(4324);
 
-struct __declspec(align(16)) MaterialDXState_v12_t
+struct alignas(16) MaterialDXState_v12_t
 {
 	// r2 only supports 4 render targets?
 	MaterialBlendState_t blendStates[4];
@@ -131,7 +131,7 @@ ENABLE_WARNING();
 DISABLE_WARNING(4324);
 
 // aligned to 16 bytes so it can be loaded as 3 m128i structs in engine
-struct __declspec(align(16)) MaterialDXState_t
+struct alignas(16) MaterialDXState_t
 {
 	MaterialDXState_t() = default;
 	MaterialDXState_t(MaterialDXState_v12_t& dxState) : blendStates(), blendStateMask(dxState.blendStateMask), depthStencilFlags(dxState.depthStencilFlags), rasterizerFlags(dxState.rasterizerFlags)
@@ -282,7 +282,7 @@ struct MaterialAssetCPU_t
 	int unk_C; // varies between shaders?
 };
 
-struct __declspec(align(16)) MaterialAssetHeader_v12_t
+struct alignas(16) MaterialAssetHeader_v12_t
 {
 	uint64_t vftableReserved; // Gets set to CMaterialGlue vtbl ptr
 	char gap_8[0x8]; // unused?
@@ -324,7 +324,7 @@ struct __declspec(align(16)) MaterialAssetHeader_v12_t
 };
 static_assert(sizeof(MaterialAssetHeader_v12_t) == 208);
 
-struct __declspec(align(16)) MaterialAssetHeader_v15_t
+struct alignas(16) MaterialAssetHeader_v15_t
 {
 	uint64_t vftableReserved; // reserved for virtual function table pointer (when copied into native CMaterialGlue)
 

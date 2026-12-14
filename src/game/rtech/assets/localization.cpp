@@ -16,6 +16,62 @@ void LoadLocalizationAsset(CAssetContainer* pak, CAsset* asset)
     pakAsset->setExtraData(loclAsset);
 }
 
+namespace
+{
+std::string ConvertUtf16LeToUtf8(char16_t const *utf16)
+{
+    if (utf16 == nullptr)
+        return {};
+
+    std::string out;
+    for (std::size_t i = 0; utf16[i] != u'\0'; ++i)
+    {
+        std::uint32_t codepoint = static_cast<std::uint16_t>(utf16[i]);
+        if (codepoint >= 0xD800u and codepoint <= 0xDBFFu)
+        {
+            std::uint32_t const low = static_cast<std::uint16_t>(utf16[i + 1]);
+            if (low >= 0xDC00u and low <= 0xDFFFu)
+            {
+                codepoint = 0x10000u + (((codepoint - 0xD800u) << 10) | (low - 0xDC00u));
+                ++i;
+            }
+            else
+            {
+                codepoint = 0xFFFDu;
+            }
+        }
+        else if (codepoint >= 0xDC00u and codepoint <= 0xDFFFu)
+        {
+            codepoint = 0xFFFDu;
+        }
+
+        if (codepoint <= 0x7Fu)
+        {
+            out.push_back(static_cast<char>(codepoint));
+        }
+        else if (codepoint <= 0x7FFu)
+        {
+            out.push_back(static_cast<char>(0xC0u | (codepoint >> 6)));
+            out.push_back(static_cast<char>(0x80u | (codepoint & 0x3Fu)));
+        }
+        else if (codepoint <= 0xFFFFu)
+        {
+            out.push_back(static_cast<char>(0xE0u | (codepoint >> 12)));
+            out.push_back(static_cast<char>(0x80u | ((codepoint >> 6) & 0x3Fu)));
+            out.push_back(static_cast<char>(0x80u | (codepoint & 0x3Fu)));
+        }
+        else
+        {
+            out.push_back(static_cast<char>(0xF0u | (codepoint >> 18)));
+            out.push_back(static_cast<char>(0x80u | ((codepoint >> 12) & 0x3Fu)));
+            out.push_back(static_cast<char>(0x80u | ((codepoint >> 6) & 0x3Fu)));
+            out.push_back(static_cast<char>(0x80u | (codepoint & 0x3Fu)));
+        }
+    }
+    return out;
+}
+} // namespace
+
 void PostLoadLocalizationAsset(CAssetContainer* pak, CAsset* asset)
 {
     UNUSED(pak);
@@ -31,17 +87,8 @@ void PostLoadLocalizationAsset(CAssetContainer* pak, CAsset* asset)
         if (entry->hash == 0)
             continue;
 
-        const std::wstring wideString = &loclAsset->strings[entry->stringStartIndex];
-
-        std::string multiByteString;
-        multiByteString.resize(wideString.length() * 4);
-
-        // windows utf-16 support sucks so convert to multibyte utf8
-        int numBytes = WideCharToMultiByte(CP_UTF8, 0, wideString.c_str(), static_cast<int>(wideString.length()), &multiByteString[0], static_cast<int>(multiByteString.length()), (LPCCH)NULL, NULL);
-
-        multiByteString.resize(numBytes);
-
-        loclAsset->entryMap.insert({ entry->hash, multiByteString });
+        std::string multiByteString = ConvertUtf16LeToUtf8(&loclAsset->strings[entry->stringStartIndex]);
+        loclAsset->entryMap.insert({ entry->hash, std::move(multiByteString) });
     }
 }
 

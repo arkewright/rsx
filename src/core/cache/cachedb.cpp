@@ -1,16 +1,55 @@
 #include <pch.h>
 #include <core/cache/cachedb.h>
-//#include <mutex>
+#include <fcntl.h>
+#include <sys/file.h>
 #include <game/rtech/utils/utils.h>
+
+namespace
+{
+struct ScopedLockedFile
+{
+    int fd{-1};
+
+    explicit ScopedLockedFile(char const *path, std::uint32_t waitIntervalMs, std::uint32_t maxWaitTimeMs)
+    {
+        fd = ::open(path, O_RDWR | O_CREAT, 0644);
+        if (fd < 0)
+            return;
+
+        std::uint32_t waited = 0u;
+        while (::flock(fd, LOCK_EX | LOCK_NB) != 0)
+        {
+            if ((errno != EWOULDBLOCK and errno != EAGAIN) or waited > maxWaitTimeMs)
+            {
+                ::close(fd);
+                fd = -1;
+                return;
+            }
+            Sleep(waitIntervalMs);
+            waited += waitIntervalMs;
+        }
+    }
+
+    ~ScopedLockedFile()
+    {
+        if (fd >= 0)
+        {
+            ::flock(fd, LOCK_UN);
+            ::close(fd);
+        }
+    }
+
+    ScopedLockedFile(ScopedLockedFile const &) = delete;
+    ScopedLockedFile &operator=(ScopedLockedFile const &) = delete;
+};
+} // namespace
 
 CCacheDBManager g_cacheDBManager;
 
 bool CCacheDBManager::SaveToFile(const std::string& path)
 {
-	HANDLE fileHandle = WaitForFileHandle(250u, 10000u, path.c_str(),
-		(GENERIC_READ | GENERIC_WRITE), FILE_SHARE_READ, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-
-	if (fileHandle == INVALID_HANDLE_VALUE)
+	ScopedLockedFile lockedFile{path.c_str(), 250u, 10000u};
+	if (lockedFile.fd < 0)
 	{
 		Log("CACHE: Failed to get a file handle after waiting, cache file will not be updated...\n");
 		return false;
@@ -91,11 +130,25 @@ bool CCacheDBManager::SaveToFile(const std::string& path)
 	hdr->numMappings = numMappings;
 	hdr->stringTableOffset = sizeof(CacheDBHeader_t) + (sizeof(CacheHashMapping_t) * numMappings);
 
-	FILE* file = FileFromHandle(fileHandle, eStreamIOMode::Write);
-	StreamIO cacheFile(file, eStreamIOMode::Write);
+	if (::ftruncate(lockedFile.fd, 0) != 0 or ::lseek(lockedFile.fd, 0, SEEK_SET) < 0)
+	{
+		Log("CACHE: Failed to reset cache file before writing.\n");
+		return false;
+	}
 
-	cacheFile.write(fileBuf.get(), fileSize);
-	cacheFile.close(); // closes file handle
+	std::size_t totalWritten = 0;
+	while (totalWritten < fileSize)
+	{
+		ssize_t const written = ::write(lockedFile.fd, fileBuf.get() + totalWritten, fileSize - totalWritten);
+		if (written <= 0)
+		{
+			if (written < 0 and errno == EINTR)
+				continue;
+			Log("CACHE: Failed to write cache file bytes.\n");
+			return false;
+		}
+		totalWritten += static_cast<std::size_t>(written);
+	}
 
 	return true;
 }
@@ -252,7 +305,7 @@ std::shared_ptr<char> CCacheDBManager::UpgradeLegacyFile_V1(const std::string& p
 	CacheDBHeader_t* const newHdr = reinterpret_cast<CacheDBHeader_t* const>(buf.get());
 	const CacheDBHeader_v1_t* const oldHdr = reinterpret_cast<const CacheDBHeader_v1_t* const>(fileBuf.get());
 
-	if (!memcpy_s(buf.get() + newHeaderSize, bufSize - newHeaderSize, fileBuf.get() + oldHeaderSize, fileBufSize - oldHeaderSize))
+	if (memcpy_s(buf.get() + newHeaderSize, bufSize - newHeaderSize, fileBuf.get() + oldHeaderSize, fileBufSize - oldHeaderSize) != 0)
 		Log("CACHE: Failed to upgrade legacy file; copy operation failed.\n");
 
 	newHdr->fileVersion = CACHE_DB_FILE_VERSION;

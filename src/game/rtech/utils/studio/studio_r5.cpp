@@ -6,7 +6,7 @@
 
 namespace r5
 {
-	static char s_FrameBitCountLUT[4]{ 0, 2, 4, 0 }; // 0x1412FC154i64 (12FC154h)
+	static char s_FrameBitCountLUT[4]{ 0, 2, 4, 0 }; // 0x1412FC154LL (12FC154h)
 	static float s_FrameValOffsetLUT[4]{ 0.0f, 3.0f, 15.0f, 0.0f }; // dword_1412FED60 (12FED60) (1 << s_FrameBitCountLUT[i] ==  s_FrameValOffsetLUT[i])
 	static char s_AnimSeekLUT[60] // [rika]: may be larger in newer versions
 	{

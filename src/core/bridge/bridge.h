@@ -1,4 +1,9 @@
 #pragma once
+#include <netinet/in.h>
+#include <sys/socket.h>
+
+using SOCKET = int;
+constexpr SOCKET INVALID_SOCKET = -1;
 
 constexpr uint32_t BRIDGE_PACKET_MAGIC = 0x42585352;
 constexpr uint16_t BRIDGE_PACKET_VERSION = 1;
@@ -184,7 +189,7 @@ struct BridgeGlobalData_s
 {
     std::vector<sockaddr> subscribedClients;
 
-    SOCKET serverSocket;
+    SOCKET serverSocket{INVALID_SOCKET};
 
     SOCKET SetSVSocket(SOCKET sockfd) { serverSocket = sockfd; return sockfd; };
     SOCKET GetSVSocket() const { return serverSocket; };

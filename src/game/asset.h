@@ -372,12 +372,18 @@ public:
 
 	// setters
 
+	static std::string NormalizeAssetPathSeparators(std::string pathStr)
+	{
+		std::ranges::replace(pathStr, '\\', '/');
+		return std::filesystem::path(pathStr).lexically_normal().generic_string();
+	}
+
 	void SetAssetName(const std::string& name, bool addToCache=false)
 	{
-		m_assetName = std::filesystem::path(name).make_preferred().string();
+		m_assetName = NormalizeAssetPathSeparators(name);
 
 		if (addToCache)
-			g_cacheDBManager.Add(name);
+			g_cacheDBManager.Add(m_assetName);
 	};
 
 	void SetAssetNameFromCache()
@@ -387,9 +393,7 @@ public:
 
 		if (auto entry = g_cacheDBManager.TryGetEntry(GetAssetGUID()))
 		{
-			m_assetName = std::filesystem::path(entry->origString)
-				.make_preferred()
-				.string();
+			m_assetName = NormalizeAssetPathSeparators(entry->origString);
 		}
 	}
 
@@ -544,8 +548,8 @@ public:
 	uint32_t m_numLogMessages;
 	uint32_t m_numFailedContainerLoads;
 
-	bool m_donePostLoad : 1;
-	bool m_doneLoad : 1;
+	std::atomic<bool> m_donePostLoad{false};
+	std::atomic<bool> m_doneLoad{false};
 	bool m_validate : 1;
 	bool m_validateAssetLoading : 1;
 
@@ -620,6 +624,7 @@ public:
 		// Reset the log error/warning counters for the next pak load
 		m_logErrorListInfo.Reset();
 
+		m_doneLoad = false;
 		m_donePostLoad = false;
 	}
 

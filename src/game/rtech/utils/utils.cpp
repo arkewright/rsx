@@ -3,14 +3,8 @@
 
 #include <pch.h>
 #include <game/rtech/utils/utils.h>
-#include <thirdparty/oodle/oodle2.h>
-#include <intrin.h>
-
-#if _DEBUG
-#pragma comment(lib, "thirdparty/oodle/oo2core_x64D.lib")
-#else
-#pragma comment(lib, "thirdparty/oodle/oo2core_x64.lib")
-#endif
+#include <oodle2.h>
+#include <immintrin.h>
 
 #define LAST_IND(x,part_type)    (sizeof(x)/sizeof(part_type) - 1)
 #if defined(__BYTE_ORDER) && __BYTE_ORDER == __BIG_ENDIAN
@@ -64,8 +58,8 @@ size_t RTech::InitPakDecoder(
 	uint64_t v24; // rdx
 
 	context->m_inputBuf = (uint64_t)fileBuffer;
-	context->m_outputBuf = 0i64;
-	context->m_outputMask = 0i64;
+	context->m_outputBuf = 0LL;
+	context->m_outputMask = 0LL;
 	context->dword44 = 0;
 	context->m_fileSize = dataOffset + dataSize;
 	context->m_inputMask = inputMask;
@@ -75,23 +69,23 @@ size_t RTech::InitPakDecoder(
 	v8 = v7 & 0x3F;
 	v7 >>= 6;
 	context->m_decompBytePosition = headerSize;
-	context->m_decompSize = v7 & ((1i64 << v8) - 1) | (1i64 << v8);
+	context->m_decompSize = v7 & ((1LL << v8) - 1) | (1LL << v8);
 	v9 = (v7 >> v8) | (*(uint64_t*)&fileBuffer[((uint32_t)unkPos) & inputMask] << (64 - ((unsigned __int8)v8 + 6)));
 	v10 = unkPos + ((unsigned __int64)(unsigned int)(v8 + 6) >> 3);
 	LOBYTE(v8) = (v8 + 6) & 7;
 	context->m_fileBytePosition = v10;
 	v11 = (unsigned __int8)v8 + 13;
-	v12 = (0xFFFFFFFFFFFFFFFFui64 >> v8) & v9;
+	v12 = (0xFFFFFFFFFFFFFFFFULL >> v8) & v9;
 	v13 = (((uint8_t)v12 - 1) & 0x3F) + 1;
-	v14 = 0xFFFFFFFFFFFFFFFFui64 >> (64 - (unsigned __int8)v13);
+	v14 = 0xFFFFFFFFFFFFFFFFULL >> (64 - (unsigned __int8)v13);
 	context->m_inputInvMask = v14;
 	v15 = v10 + ((unsigned __int64)v11 >> 3);
-	context->m_outputInvMask = 0xFFFFFFFFFFFFFFFFui64 >> (63 - (((v12 >> 6) - 1) & 0x3F));
+	context->m_outputInvMask = 0xFFFFFFFFFFFFFFFFULL >> (63 - (((v12 >> 6) - 1) & 0x3F));
 	v16 = (v12 >> 13) | (*(uint64_t*)&fileBuffer[v10 & inputMask] << (64 - (unsigned __int8)v11));
 	context->m_fileBytePosition = v15;
 	v17 = v11 & 7;
-	v18 = (0xFFFFFFFFFFFFFFFFui64 >> v17) & v16;
-	if (v14 == -1i64)
+	v18 = (0xFFFFFFFFFFFFFFFFULL >> v17) & v16;
+	if (v14 == -1LL)
 	{
 		context->m_headerOffset = 0;
 		v21 = dataSize;
@@ -102,7 +96,7 @@ size_t RTech::InitPakDecoder(
 		context->m_headerOffset = v19 + 1;
 		v20 = *(uint64_t*)&fileBuffer[v15 & inputMask];
 		context->m_fileBytePosition = v15 + v19 + 1;
-		v21 = v20 & ((1i64 << (8 * ((unsigned __int8)v19 + 1))) - 1);
+		v21 = v20 & ((1LL << (8 * ((unsigned __int8)v19 + 1))) - 1);
 	}
 	result = context->m_decompSize;
 	v23 = context->m_outputInvMask;
@@ -219,7 +213,7 @@ bool RTech::DecompressPakFile(RTech::PakDecompressContext_t* context, size_t inL
 		v7 &= 7u;
 		v9 += i >> 3;
 		v12 = v71;
-		v8 = (0xFFFFFFFFFFFFFFFFui64 >> v7) & v13;
+		v8 = (0xFFFFFFFFFFFFFFFFULL >> v7) & v13;
 	LABEL_11:
 		v15 = (unsigned __int64)v12 << 8;
 		v16 = v12;
@@ -334,13 +328,13 @@ bool RTech::DecompressPakFile(RTech::PakDecompressContext_t* context, size_t inL
 				if (v26 < 8)
 				{
 					v50 = uint32_t(v48 - 13);
-					v5 -= 13i64;
+					v5 -= 13LL;
 					if (v26 == 1)
 					{
 						v51 = *(unsigned __int8*)v29;
 						//++dword_14D40B2BC;
-						v52 = 0i64;
-						for (k = 0x101010101010101i64 * v51; (unsigned int)v52 < v50; v52 = (unsigned int)(v52 + 8))
+						v52 = 0LL;
+						for (k = 0x101010101010101LL * v51; (unsigned int)v52 < v50; v52 = (unsigned int)(v52 + 8))
 							*(uint64_t*)(v52 + v28) = k;
 					}
 					else
@@ -362,7 +356,7 @@ bool RTech::DecompressPakFile(RTech::PakDecompressContext_t* context, size_t inL
 				else
 				{
 					//++dword_14D40B2AC;
-					for (l = 0i64; (unsigned int)l < (unsigned int)v48; l = (unsigned int)(l + 8))
+					for (l = 0LL; (unsigned int)l < (unsigned int)v48; l = (unsigned int)(l + 8))
 						*(uint64_t*)(l + v28) = *(uint64_t*)((char*)v29 + l);
 				}
 			}
@@ -403,7 +397,7 @@ bool RTech::DecompressPakFile(RTech::PakDecompressContext_t* context, size_t inL
 	v35 = v9 & context->m_inputMask;
 	v9 += v32;
 	v36 = v5 + context->m_outputInvMask + 1;
-	v37 = *(uint64_t*)(v35 + v11) & ((1i64 << (8 * (unsigned __int8)v32)) - 1);
+	v37 = *(uint64_t*)(v35 + v11) & ((1LL << (8 * (unsigned __int8)v32)) - 1);
 	v38 = v37 + context->m_bufferSizeNeeded;
 	v39 = v37 + context->m_compressedStreamSize;
 	context->m_bufferSizeNeeded = v38;
@@ -505,7 +499,7 @@ int64_t RTech::sub_7FF7FC23BA70(int64_t param_buffer, int64_t a2)
 	v49 = 0;
 	v4 = 0;
 	v52 = 0;
-	v45 = 0i64;
+	v45 = 0LL;
 	do // This below can heavily be cleaned up and made looks nicer, will do when its actually working.
 	{
 		v41 = 0;
@@ -532,8 +526,8 @@ int64_t RTech::sub_7FF7FC23BA70(int64_t param_buffer, int64_t a2)
 		v34 = 1 << (15 - *(uint8_t*)((unsigned int)(v47 + 9) + v2));
 		v26[9] = v34;
 		v5 = 15 - *(uint8_t*)((unsigned int)(v47 + 10) + v2);
-		v48 = 0i64;
-		v46 = 17i64;
+		v48 = 0LL;
+		v46 = 17LL;
 		v6 = *(uint8_t*)((unsigned int)(v47 + 11) + v2);
 		v35 = 1 << v5;
 		v26[10] = v35;
@@ -548,7 +542,7 @@ int64_t RTech::sub_7FF7FC23BA70(int64_t param_buffer, int64_t a2)
 		v26[14] = v39;
 		v40 = 1 << (15 - *(uint8_t*)((unsigned int)(v47 + 15) + v50));
 		v26[15] = v40;
-		v8 = 0i64;
+		v8 = 0LL;
 		v9 = v44;
 		v10 = v32 + v33 + v34 + v35 + v36 + (1 << v7) + v38 + v39 + v40 + v43 + v42 + v27 + v28 + v29 + v30 + v31;
 		v11 = v10;
@@ -568,22 +562,22 @@ int64_t RTech::sub_7FF7FC23BA70(int64_t param_buffer, int64_t a2)
 				do
 				{
 					*(uint16_t*)(param_buffer + 2 * (v8 + 272 * (v52 | (unsigned __int64)(16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) + 9816) = v15;
-					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 1i64)) + 9816) = v15;
-					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 2i64)) + 9816) = v15;
-					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 3i64)) + 9816) = v15;
-					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 4i64)) + 9816) = v15;
-					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 5i64)) + 9816) = v15;
-					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 6i64)) + 9816) = v15;
-					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 7i64)) + 9816) = v15;
-					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 8i64)) + 9816) = v15;
-					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 9i64)) + 9816) = v15;
-					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 0xAi64)) + 9816) = v15;
-					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 0xBi64)) + 9816) = v15;
-					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 0xCi64)) + 9816) = v15;
-					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 0xDi64)) + 9816) = v15;
-					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 0xEi64)) + 9816) = v15;
+					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 1LL)) + 9816) = v15;
+					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 2LL)) + 9816) = v15;
+					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 3LL)) + 9816) = v15;
+					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 4LL)) + 9816) = v15;
+					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 5LL)) + 9816) = v15;
+					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 6LL)) + 9816) = v15;
+					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 7LL)) + 9816) = v15;
+					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 8LL)) + 9816) = v15;
+					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 9LL)) + 9816) = v15;
+					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 0xALL)) + 9816) = v15;
+					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 0xBLL)) + 9816) = v15;
+					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 0xCLL)) + 9816) = v15;
+					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 0xDLL)) + 9816) = v15;
+					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * ((16 * (v52 | (16 * (v16 & *(uint8_t*)(param_buffer + 1108))))) | 0xELL)) + 9816) = v15;
 					v19 = v16++ & *(uint8_t*)(param_buffer + 1108);
-					v17 = (16 * (v52 | (16 * v19))) | 0xFi64;
+					v17 = (16 * (v52 | (16 * v19))) | 0xFLL;
 					*(uint16_t*)(param_buffer + 2 * (v8 + 17 * v17) + 9816) = v15;
 				} while (v16 < v9);
 			}
@@ -597,23 +591,23 @@ int64_t RTech::sub_7FF7FC23BA70(int64_t param_buffer, int64_t a2)
 		v20 = 0;
 		for (i = v45; v20 < v9; *(uint16_t*)(param_buffer + 2 * v17 + 1112) = v49)
 		{
-			*(uint16_t*)(param_buffer + 2 * (i + 272i64 * (v20 & *(uint8_t*)(param_buffer + 1108))) + 1112) = v49;
-			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 1i64)) + 1112) = v49;
-			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 2i64)) + 1112) = v49;
-			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 3i64)) + 1112) = v49;
-			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 4i64)) + 1112) = v49;
-			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 5i64)) + 1112) = v49;
-			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 6i64)) + 1112) = v49;
-			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 7i64)) + 1112) = v49;
-			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 8i64)) + 1112) = v49;
-			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 9i64)) + 1112) = v49;
-			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 0xAi64)) + 1112) = v49;
-			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 0xBi64)) + 1112) = v49;
-			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 0xCi64)) + 1112) = v49;
-			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 0xDi64)) + 1112) = v49;
-			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 0xEi64)) + 1112) = v49;
+			*(uint16_t*)(param_buffer + 2 * (i + 272LL * (v20 & *(uint8_t*)(param_buffer + 1108))) + 1112) = v49;
+			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 1LL)) + 1112) = v49;
+			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 2LL)) + 1112) = v49;
+			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 3LL)) + 1112) = v49;
+			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 4LL)) + 1112) = v49;
+			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 5LL)) + 1112) = v49;
+			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 6LL)) + 1112) = v49;
+			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 7LL)) + 1112) = v49;
+			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 8LL)) + 1112) = v49;
+			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 9LL)) + 1112) = v49;
+			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 0xALL)) + 1112) = v49;
+			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 0xBLL)) + 1112) = v49;
+			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 0xCLL)) + 1112) = v49;
+			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 0xDLL)) + 1112) = v49;
+			*(uint16_t*)(param_buffer + 2 * (i + 17 * ((16 * (v20 & *(uint8_t*)(param_buffer + 1108))) | 0xELL)) + 1112) = v49;
 			v22 = v20++ & *(uint8_t*)(param_buffer + 1108);
-			v17 = i + 17 * ((16 * v22) | 0xFi64);
+			v17 = i + 17 * ((16 * v22) | 0xFLL);
 		}
 		v4 = v18 + 1;
 		v52 = v4;
@@ -625,23 +619,23 @@ int64_t RTech::sub_7FF7FC23BA70(int64_t param_buffer, int64_t a2)
 		return v17;
 	do
 	{
-		*(uint16_t*)(544i64 * (v13 & *(uint8_t*)(param_buffer + 1108)) + param_buffer + 1144) = 0x8000;
-		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 1i64) + param_buffer + 1144) = 0x8000;
-		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 2i64) + param_buffer + 1144) = 0x8000;
-		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 3i64) + param_buffer + 1144) = 0x8000;
-		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 4i64) + param_buffer + 1144) = 0x8000;
-		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 5i64) + param_buffer + 1144) = 0x8000;
-		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 6i64) + param_buffer + 1144) = 0x8000;
-		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 7i64) + param_buffer + 1144) = 0x8000;
-		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 8i64) + param_buffer + 1144) = 0x8000;
-		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 9i64) + param_buffer + 1144) = 0x8000;
-		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 0xAi64) + param_buffer + 1144) = 0x8000;
-		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 0xBi64) + param_buffer + 1144) = 0x8000;
-		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 0xCi64) + param_buffer + 1144) = 0x8000;
-		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 0xDi64) + param_buffer + 1144) = 0x8000;
-		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 0xEi64) + param_buffer + 1144) = 0x8000;
+		*(uint16_t*)(544LL * (v13 & *(uint8_t*)(param_buffer + 1108)) + param_buffer + 1144) = 0x8000;
+		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 1LL) + param_buffer + 1144) = 0x8000;
+		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 2LL) + param_buffer + 1144) = 0x8000;
+		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 3LL) + param_buffer + 1144) = 0x8000;
+		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 4LL) + param_buffer + 1144) = 0x8000;
+		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 5LL) + param_buffer + 1144) = 0x8000;
+		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 6LL) + param_buffer + 1144) = 0x8000;
+		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 7LL) + param_buffer + 1144) = 0x8000;
+		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 8LL) + param_buffer + 1144) = 0x8000;
+		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 9LL) + param_buffer + 1144) = 0x8000;
+		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 0xALL) + param_buffer + 1144) = 0x8000;
+		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 0xBLL) + param_buffer + 1144) = 0x8000;
+		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 0xCLL) + param_buffer + 1144) = 0x8000;
+		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 0xDLL) + param_buffer + 1144) = 0x8000;
+		*(uint16_t*)(34 * ((16 * (v13 & *(uint8_t*)(param_buffer + 1108))) | 0xELL) + param_buffer + 1144) = 0x8000;
 		v23 = v13++ & *(uint8_t*)(param_buffer + 1108);
-		result = 34 * ((16 * v23) | 0xFi64);
+		result = 34 * ((16 * v23) | 0xFLL);
 		*(uint16_t*)(result + param_buffer + 1144) = 0x8000;
 	} while (v13 < v9);
 	return result;
@@ -675,10 +669,10 @@ __int64 RTech::sub_7FF7FC23C680(__int64 a1, unsigned __int64* a2, unsigned __int
 	v5 = *a2;
 	v7 = a5; // watch this cast fuck everything.
 	v9 = a3;
-	v29[0] = -65536i64;
+	v29[0] = -65536LL;
 	v10 = v5 >> a3;
 	v11 = 0;
-	v29[1] = -1i64;
+	v29[1] = -1LL;
 	v12 = 0;
 	do
 	{
@@ -740,8 +734,8 @@ __int64 RTech::sub_7FF7FC23C680(__int64 a1, unsigned __int64* a2, unsigned __int
 	}
 	else
 	{
-		_BitScanReverse((unsigned long*)&v27, 0x100u); // meme cast
-		memset(a5, (char)v27, 0x100ui64);
+		_BitScanReverse(reinterpret_cast<uint32_t*>(&v27), 0x100u); // meme cast
+		memset(a5, (char)v27, 0x100ULL);
 	}
 	return v22 + 8 * ((uint32_t)v21 - (uint32_t)a2) - v9;
 }
@@ -795,7 +789,7 @@ int64_t RTech::sub_7FF7FC23B960(int64_t param_buffer, uint32_t unk1)
 			v8 += 32;
 		}
 		*(uint32_t*)(param_buffer + 44) = v8;
-		result = v11 & ((1i64 << unk1) - 1);
+		result = v11 & ((1LL << unk1) - 1);
 		*(uint32_t*)(param_buffer + 40) = v13;
 	}
 
@@ -818,7 +812,7 @@ int64_t RTech::sub_7FF7FC23C880(int64_t param_buffer, uint8_t a2, int64_t a3)
 	int64_t result; // rax
 
 	v4 = a2;
-	v5 = 4i64;
+	v5 = 4LL;
 	v6 = param_buffer + 216;
 	*(uint8_t*)(param_buffer + 1108) = LUT_Snowflake_0[v4];
 	*(uint16_t*)(param_buffer + 1088) = 2048;
@@ -948,7 +942,7 @@ int64_t RTech::sub_7FF7FC23C880(int64_t param_buffer, uint8_t a2, int64_t a3)
 	else
 	{
 		v8 = param_buffer + 1116;
-		v9 = 256i64;
+		v9 = 256LL;
 		do
 		{
 			*(uint32_t*)(v8 - 4) = 0x8000000;
@@ -960,10 +954,10 @@ int64_t RTech::sub_7FF7FC23C880(int64_t param_buffer, uint8_t a2, int64_t a3)
 			*(uint32_t*)(v8 + 16) = 1476415488;
 			*(uint32_t*)(v8 + 20) = 1744855040;
 			*(uint32_t*)(v8 + 24) = 2013294592;
-			v8 += 34i64;
+			v8 += 34LL;
 			--v9;
 		} while (v9);
-		v10 = 4096i64;
+		v10 = 4096LL;
 		v11 = param_buffer + 9820;
 		do
 		{
@@ -976,13 +970,13 @@ int64_t RTech::sub_7FF7FC23C880(int64_t param_buffer, uint8_t a2, int64_t a3)
 			*(uint32_t*)(v11 + 16) = 1476415488;
 			*(uint32_t*)(v11 + 20) = 1744855040;
 			*(uint32_t*)(v11 + 24) = 2013294592;
-			v11 += 34i64;
+			v11 += 34LL;
 			--v10;
 		} while (v10);
 	}
 	*(uint32_t*)(param_buffer + 1092) = 96;
 	*(uint16_t*)(param_buffer + 1090) = 1024;
-	result = 0i64;
+	result = 0LL;
 	*(uint32_t*)(param_buffer + 1096) = 128;
 	*(uint32_t*)(param_buffer + 1100) = 80;
 	*(uint32_t*)(param_buffer + 1104) = 112;
@@ -1010,7 +1004,7 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 	__m128i v17; // xmm9
 	__m128i v18; // xmm6
 	__m128i v19; // xmm10
-	__m128i* v20; // r11
+	__m128i_u* v20; // r11
 	unsigned __int64 v21; // r10
 	__int64 v22; // r8
 	__int64 v23; // r9
@@ -1035,7 +1029,7 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 	__int64 v42; // r9
 	char v43; // r12
 	unsigned int v44; // ebp
-	__m128i* v45; // rsi
+	__m128i_u* v45; // rsi
 	__m128i v46; // xmm4
 	__m128i v47; // xmm5
 	__m128i v48; // xmm1
@@ -1057,7 +1051,7 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 	unsigned __int8 v64; // al
 	int v65; // edx
 	__int64 v66; // r15
-	__m128i* v67; // r13
+	__m128i_u* v67; // r13
 	__m128i v68; // xmm8
 	__m128i v69; // xmm9
 	__m128i v70; // xmm10
@@ -1091,7 +1085,7 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 	__int64 v98; // r8
 	__int64 v99; // r9
 	char v100; // [rsp+8h] [rbp-F0h]
-	__m128i* v101; // [rsp+10h] [rbp-E8h]
+	__m128i_u* v101; // [rsp+10h] [rbp-E8h]
 	unsigned __int64 v102; // [rsp+18h] [rbp-E0h]
 
 	__m128i m1 = _mm_set_epi32(0x77106f2, 0x67305f4, 0x57504f6, 0x47703f8);
@@ -1113,13 +1107,13 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 	{
 		v7 = *((unsigned __int16*)param_buffer + 568);
 		v8 = *(uint64_t*)param_buffer >> 12;
-		v9 = *(uint64_t*)param_buffer & 0xFFFi64;
+		v9 = *(uint64_t*)param_buffer & 0xFFFLL;
 		v10 = 4096 - v7;
 		if ((*(uint32_t*)param_buffer & 0xFFFu) >= (unsigned int)v7)
 		{
 			v11 = v9 + v8 * v10 - v7;
 			*((uint16_t*)param_buffer + 568) = v7 - ((unsigned __int16)v7 >> 4);
-			if (v11 < 0x100000000i64)
+			if (v11 < 0x100000000LL)
 			{
 				v12 = *((uint64_t*)param_buffer + 3);
 				v13 = *(unsigned int*)((v12 & *((uint64_t*)param_buffer + 4)) + *((uint64_t*)param_buffer + 2));
@@ -1138,7 +1132,7 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 			{
 				LODWORD(v20) = *param_buffer;
 				v21 = *(uint64_t*)param_buffer >> 8;
-				if (v21 < 0x100000000i64)
+				if (v21 < 0x100000000LL)
 				{
 					v22 = *((uint64_t*)param_buffer + 3);
 					v23 = *(unsigned int*)((v22 & *((uint64_t*)param_buffer + 4)) + *((uint64_t*)param_buffer + 2));
@@ -1168,7 +1162,7 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 							v28),
 						7u),
 					v28);
-				*(__m128i*)& param_buffer[v26 + 1160] = _mm_add_epi16(
+				*(__m128i_u*)& param_buffer[v26 + 1160] = _mm_add_epi16(
 					_mm_srai_epi16(
 						_mm_sub_epi16(
 							_mm_add_epi16(
@@ -1181,9 +1175,9 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 							v27),
 						7u),
 					v27);
-				*(__m128i*)& param_buffer[v26 + 1176] = v32;
-				v33 = 34i64 * v29;
-				result = (unsigned __int8)v20 & 0xF;
+				*(__m128i_u*)& param_buffer[v26 + 1176] = v32;
+				v33 = 34LL * v29;
+				result = static_cast<uint8_t>(reinterpret_cast<uintptr_t>(v20)) & 0xF;
 				v35 = _mm_loadu_si128((const __m128i*) & param_buffer[v33 + 9880]);
 				v36 = _mm_cvtsi32_si128(result);
 				v37 = _mm_shuffle_epi32(_mm_unpacklo_epi16(v36, v36), 0);
@@ -1197,7 +1191,7 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 						6u),
 					v35);
 				v39 = _mm_loadu_si128((const __m128i*) & param_buffer[v33 + 9864]);
-				*(__m128i*)& param_buffer[v33 + 9864] = _mm_add_epi16(
+				*(__m128i_u*)& param_buffer[v33 + 9864] = _mm_add_epi16(
 					_mm_srai_epi16(
 						_mm_sub_epi16(
 							_mm_add_epi16(
@@ -1210,14 +1204,14 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 							v39),
 						6u),
 					v39);
-				*(__m128i*)& param_buffer[v33 + 9880] = v38;
+				*(__m128i_u*)& param_buffer[v33 + 9880] = v38;
 				--v5;
 			} while (v5);
 			goto LABEL_27;
 		}
 		v40 = v9 + v7 * v8;
 		*((uint16_t*)param_buffer + 568) = v7 + (v10 >> 4);
-		if (v40 < 0x100000000i64)
+		if (v40 < 0x100000000LL)
 		{
 			v41 = *((uint64_t*)param_buffer + 3);
 			v42 = *(unsigned int*)((v41 & *((uint64_t*)param_buffer + 4)) + *((uint64_t*)param_buffer + 2));
@@ -1229,9 +1223,9 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 	}
 	v43 = v2;
 	v44 = ((unsigned int)v3 >> 4) | (16 * (unsigned __int8)(v2 & param_buffer[1156]));
-	v45 = (__m128i*) & param_buffer[34 * v44 + 1160];
-	v46 = _mm_loadu_si128(v45);
-	v47 = _mm_loadu_si128(v45 + 1);
+	v45 = (__m128i_u*) & param_buffer[34 * v44 + 1160];
+	v46 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(v45));
+	v47 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(v45 + 1));
 	v48 = _mm_shufflelo_epi16(_mm_cvtsi32_si128(*(uint32_t*)param_buffer & 0x7FFF), 0);
 	v49 = _mm_unpacklo_epi16(v48, v48);
 	v50 = _mm_cmpgt_epi16(v46, v49);
@@ -1239,9 +1233,9 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 	v52 = __popcnt(_mm_movemask_epi8(_mm_packs_epi16(v50, v51)));
 	v53 = 15 - v52;
 	v100 = 15 - v52;
-	v54 = v45->m128i_u16[15 - v52];
-	v55 = (*(uint64_t*)param_buffer & 0x7FFFi64) + (*(uint64_t*)param_buffer >> 15) * (v45->m128i_u16[16 - v52] - (unsigned int)v54) - v54;
-	if (v55 < 0x100000000i64)
+	v54 = reinterpret_cast<uint16_t*>(v45)[15 - v52];
+	v55 = (*(uint64_t*)param_buffer & 0x7FFFLL) + (*(uint64_t*)param_buffer >> 15) * (reinterpret_cast<uint16_t*>(v45)[16 - v52] - (unsigned int)v54) - v54;
+	if (v55 < 0x100000000LL)
 	{
 		v56 = *((uint64_t*)param_buffer + 3);
 		v57 = *(unsigned int*)((v56 & *((uint64_t*)param_buffer + 4)) + *((uint64_t*)param_buffer + 2));
@@ -1268,13 +1262,13 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 		while (1)
 		{
 			v44 = v53 + (v65 & (v44 + 16));
-			v67 = (__m128i*) & param_buffer[34 * v44 + 1160];
-			v68 = _mm_loadu_si128(v67);
-			v69 = _mm_loadu_si128(v67 + 1);
-			v102 = v3 & 0xF | (16 * ((unsigned int)v45 | (16 * (unsigned __int8)(param_buffer[1156] & v43))));
-			v101 = (__m128i*) & param_buffer[34 * v102 + 9864];
-			v70 = _mm_loadu_si128(v101);
-			v71 = _mm_loadu_si128(v101 + 1);
+			v67 = (__m128i_u*) & param_buffer[34 * v44 + 1160];
+			v68 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(v67));
+			v69 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(v67 + 1));
+			v102 = v3 & 0xF | (16 * (static_cast<uint32_t>(reinterpret_cast<uintptr_t>(v45)) | (16 * (unsigned __int8)(param_buffer[1156] & v43))));
+			v101 = (__m128i_u*) & param_buffer[34 * v102 + 9864];
+			v70 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(v101));
+			v71 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(v101 + 1));
 			v72 = _mm_shufflelo_epi16(_mm_cvtsi32_si128(*(uint32_t*)param_buffer & 0x7FFF), 0);
 			v73 = _mm_unpacklo_epi16(v72, v72);
 			v74 = _mm_cmpgt_epi16(v70, v73);
@@ -1283,24 +1277,24 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 			v77 = _mm_unpacklo_epi16(v76, v76);
 			v78 = _mm_cmpgt_epi16(v68, v77);
 			v79 = _mm_cmpgt_epi16(v69, v77);
-			_BitScanForward((unsigned long*)&v65, _mm_movemask_epi8(_mm_packs_epi16(v74, v75)) | 0x10000); // unsigned int cast before
+			_BitScanForward(reinterpret_cast<uint32_t*>(&v65), _mm_movemask_epi8(_mm_packs_epi16(v74, v75)) | 0x10000); // unsigned int cast before
 			LODWORD(v102) = v65;
-			_BitScanForward((unsigned long*)&v81, _mm_movemask_epi8(_mm_packs_epi16(v78, v79)) | 0x10000); // unsigned int before cast
-			v82 = v101->m128i_u16[v65 - 1];
-			v45 = (__m128i*)(v81 - 1);
-			v3 = (*(uint64_t*)param_buffer & 0x7FFFi64) + (*(uint64_t*)param_buffer >> 15) * (v101->m128i_u16[v102] - (unsigned int)v82) - v82;
-			v83 = (*((uint64_t*)param_buffer + 1) & 0x7FFFi64)
+			_BitScanForward(reinterpret_cast<uint32_t*>(&v81), _mm_movemask_epi8(_mm_packs_epi16(v78, v79)) | 0x10000); // unsigned int before cast
+			v82 = reinterpret_cast<uint16_t*>(v101)[v65 - 1];
+			v45 = (__m128i_u*)(v81 - 1);
+			v3 = (*(uint64_t*)param_buffer & 0x7FFFLL) + (*(uint64_t*)param_buffer >> 15) * (reinterpret_cast<uint16_t*>(v101)[v102] - (unsigned int)v82) - v82;
+			v83 = (*((uint64_t*)param_buffer + 1) & 0x7FFFLL)
 				+ (*((uint64_t*)param_buffer + 1) >> 15)
-				* (*(unsigned __int16*)((char*)v67->m128i_u16 + (int)(2 * v81)) - (unsigned int)v67->m128i_u16[(uint64_t)v45])
-				- v67->m128i_u16[(uint64_t)v45];
-			if (v3 < 0x100000000i64)
+				* (*(unsigned __int16*)((char*)reinterpret_cast<uint16_t*>(v67) + (int)(2 * v81)) - (unsigned int)reinterpret_cast<uint16_t*>(v67)[(uint64_t)v45])
+				- reinterpret_cast<uint16_t*>(v67)[(uint64_t)v45];
+			if (v3 < 0x100000000LL)
 			{
 				v84 = *((uint64_t*)param_buffer + 3);
 				v85 = *(unsigned int*)((v84 & *((uint64_t*)param_buffer + 4)) + *((uint64_t*)param_buffer + 2));
 				*((uint64_t*)param_buffer + 3) = v84 + 4;
 				v3 = v85 | (v3 << 32);
 			}
-			if (v83 < 0x100000000i64)
+			if (v83 < 0x100000000LL)
 			{
 				v86 = *((uint64_t*)param_buffer + 3);
 				v87 = *(unsigned int*)((v86 & *((uint64_t*)param_buffer + 4)) + *((uint64_t*)param_buffer + 2));
@@ -1310,11 +1304,11 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 			*(uint64_t*)param_buffer = v3;
 			*((uint64_t*)param_buffer + 1) = v83;
 			v88 = (v65 - 1) | (16 * v100);
-			v100 = (char)v45;
+			v100 = static_cast<char>(reinterpret_cast<uintptr_t>(v45));
 			LOBYTE(v3) = v88;
 			*v101 = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(_mm_add_epi16(_mm_and_si128(v74, v62), v63), v70), 6u), v70);
 			++v43;
-			v53 = (unsigned int)v45;
+			v53 = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(v45));
 			v101[1] = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(_mm_add_epi16(_mm_and_si128(v75, v62), v61), v71), 6u), v71);
 			*v67 = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(_mm_add_epi16(_mm_and_si128(v78, v58), v59), v68), 7u), v68);
 			v67[1] = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(_mm_add_epi16(_mm_and_si128(v79, v58), v60), v69), 7u), v69);
@@ -1325,17 +1319,17 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 		}
 		v64 = param_buffer[1156];
 	}
-	v20 = (__m128i*) & param_buffer[34 * (v3 & 0xF | (16 * (v53 | (16 * (unsigned __int8)(v64 & v43))))) + 9864];
-	v89 = _mm_loadu_si128(v20);
-	v90 = _mm_loadu_si128(v20 + 1);
+	v20 = (__m128i_u*) & param_buffer[34 * (v3 & 0xF | (16 * (v53 | (16 * (unsigned __int8)(v64 & v43))))) + 9864];
+	v89 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(v20));
+	v90 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(v20 + 1));
 	v91 = _mm_shufflelo_epi16(_mm_cvtsi32_si128(*(uint32_t*)param_buffer & 0x7FFF), 0);
 	v92 = _mm_unpacklo_epi16(v91, v91);
 	v93 = _mm_cmpgt_epi16(v89, v92);
 	v94 = _mm_cmpgt_epi16(v90, v92);
 	v95 = __popcnt(_mm_movemask_epi8(_mm_packs_epi16(v93, v94)));
-	v96 = v20->m128i_u16[15 - v95];
-	v97 = (*(uint64_t*)param_buffer & 0x7FFFi64) + (*(uint64_t*)param_buffer >> 15) * (v20->m128i_u16[16 - v95] - (unsigned int)v96) - v96;
-	if (v97 < 0x100000000i64)
+	v96 = reinterpret_cast<uint16_t*>(v20)[15 - v95];
+	v97 = (*(uint64_t*)param_buffer & 0x7FFFLL) + (*(uint64_t*)param_buffer >> 15) * (reinterpret_cast<uint16_t*>(v20)[16 - v95] - (unsigned int)v96) - v96;
+	if (v97 < 0x100000000LL)
 	{
 		v98 = *((uint64_t*)param_buffer + 3);
 		v99 = *(unsigned int*)((v98 & *((uint64_t*)param_buffer + 4)) + *((uint64_t*)param_buffer + 2));
@@ -1347,10 +1341,10 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 	*((uint64_t*)param_buffer + 1) = v97;
 	*v20 = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(_mm_add_epi16(_mm_and_si128(v93, v62), v63), v89), 6u), v89);
 	v20[1] = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(_mm_add_epi16(_mm_and_si128(v94, v62), v61), v90), 6u), v90);
-	*v4 = (16 * (uint8_t)v45) | (15 - v95);
-	LOBYTE(v20) = (16 * (uint8_t)v45) | (15 - v95);
+	*v4 = (16 * static_cast<uint8_t>(reinterpret_cast<uintptr_t>(v45))) | (15 - v95);
+	LOBYTE(v20) = (16 * static_cast<uint8_t>(reinterpret_cast<uintptr_t>(v45))) | (15 - v95);
 LABEL_27:
-	param_buffer[1138] = (unsigned __int8)v20;
+	param_buffer[1138] = static_cast<uint8_t>(reinterpret_cast<uintptr_t>(v20));
 	return result;
 }
 
@@ -1383,9 +1377,9 @@ int64_t RTech::InitSnowflakeDecompState(int64_t param_buffer, int64_t data_buffe
 
     v2 = sub_7FF7FC23B960(param_buffer, 6);
     v3 = -1;
-    v4 = (sub_7FF7FC23B960(param_buffer, v2) | (1i64 << v2)) - 1;
+    v4 = (sub_7FF7FC23B960(param_buffer, v2) | (1LL << v2)) - 1;
     *(uint64_t*)(param_buffer + 149144) = v4;
-    if (_BitScanReverse64((unsigned long*)&v6, (v4 >> 6) + 100 + v4)) // Had to cast v6 to unsigned long here, it might cause issues. THIS MAY RUIN SMTH KEEP IN MIND.
+    if (_BitScanReverse64(reinterpret_cast<uint32_t*>(&v6), (v4 >> 6) + 100 + v4)) // Had to cast v6 to unsigned long here, it might cause issues. THIS MAY RUIN SMTH KEEP IN MIND.
         v3 = v6;
     *(uint64_t*)(param_buffer + 149160) = sub_7FF7FC23B960(param_buffer, (unsigned int)(v3 + 1));
     v7 = sub_7FF7FC23B960(param_buffer, 4);
@@ -1396,7 +1390,7 @@ int64_t RTech::InitSnowflakeDecompState(int64_t param_buffer, int64_t data_buffe
     v9 = sub_7FF7FC23B960(param_buffer, 2);
     v10 = sub_7FF7FC23B960(param_buffer, 3) | 8;
     if (v10 <= 8)
-        return sub_7FF7FC23C880(param_buffer + 48, v9, 0i64);
+        return sub_7FF7FC23C880(param_buffer + 48, v9, 0LL);
 
     v12 = *(uint32_t*)(param_buffer + 44);
     v13 = -v12 & 0x1F;
@@ -1416,7 +1410,7 @@ int64_t RTech::InitSnowflakeDecompState(int64_t param_buffer, int64_t data_buffe
     }
     else
     {
-        *(uint64_t*)(param_buffer + 40) = 0i64;
+        *(uint64_t*)(param_buffer + 40) = 0LL;
     }
 
     return result;
@@ -1687,7 +1681,7 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 				v17 = sub_7FF7FC23B960(param_buffer, v16 | 0x20u);
 				*(uint64_t*)param_buffer = v195;
 				*(uint64_t*)(param_buffer + 24) = *(uint64_t*)(param_buffer + 149184);
-				*(uint64_t*)(param_buffer + 8) = v17 | (1i64 << v191);
+				*(uint64_t*)(param_buffer + 8) = v17 | (1LL << v191);
 				*(uint64_t*)(param_buffer + 16) = *(uint64_t*)(param_buffer + 149168);
 				*(uint64_t*)(param_buffer + 32) = *(uint64_t*)(param_buffer + 149192);
 				if (v8)
@@ -1707,7 +1701,7 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 					v14 = _mm_load_si128(&m5);
 				}
 				*(uint32_t*)(*(uint64_t*)(param_buffer + 149208) + *(uint64_t*)(param_buffer + 149200)) = *(uint32_t*)(param_buffer + 8);
-				*(uint32_t*)(*(uint64_t*)(param_buffer + 149208) + *(uint64_t*)(param_buffer + 149200) + 4i64) = *(uint32_t*)param_buffer;
+				*(uint32_t*)(*(uint64_t*)(param_buffer + 149208) + *(uint64_t*)(param_buffer + 149200) + 4LL) = *(uint32_t*)param_buffer;
 				v188 = *(uint64_t*)(param_buffer + 149152);
 				v189 = *(uint64_t*)(param_buffer + 149144);
 				v9 = v188 + *(unsigned int*)(param_buffer + 149136);
@@ -1744,24 +1738,24 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 				v195 = 16 - v26;
 				v28 = *(unsigned __int16*)(param_buffer + 2 * v195 + 48);
 				v29 = (v20 & 0x7FFF)
-					+ (v20 >> 15) * (*(unsigned __int16*)(param_buffer + 2i64 * (17 - v26) + 48) - (unsigned int)v28)
+					+ (v20 >> 15) * (*(unsigned __int16*)(param_buffer + 2LL * (17 - v26) + 48) - (unsigned int)v28)
 					- v28;
-				if (v29 < 0x100000000i64)
+				if (v29 < 0x100000000LL)
 				{
 					v30 = v19 & *(uint64_t*)(param_buffer + 32);
-					v19 += 4i64;
+					v19 += 4LL;
 					v29 = *(unsigned int*)(v30 + *(uint64_t*)(param_buffer + 16)) | (v29 << 32);
 					*(uint64_t*)(param_buffer + 24) = v19;
 				}
 				v31 = *(uint64_t*)(param_buffer + 8);
 				*(uint64_t*)param_buffer = v31;
 				*(uint64_t*)(param_buffer + 8) = v29;
-				*(__m128i*)(param_buffer + 50) = _mm_add_epi16(
+				*(__m128i_u*)(param_buffer + 50) = _mm_add_epi16(
 					_mm_srai_epi16(
 						_mm_sub_epi16(_mm_add_epi16(_mm_and_si128(v24, v12), v13), v21),
 						6u),
 					v21);
-				*(__m128i*)(param_buffer + 66) = _mm_add_epi16(
+				*(__m128i_u*)(param_buffer + 66) = _mm_add_epi16(
 					_mm_srai_epi16(
 						_mm_sub_epi16(_mm_add_epi16(_mm_and_si128(v25, v12), v11), v22),
 						6u),
@@ -1774,12 +1768,12 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 					v33 = _mm_cmpgt_epi16(v32, _mm_shuffle_epi8(_mm_cvtsi32_si128(v31 & 0x7FFF), v10));
 					v34 = (int)__popcnt(_mm_movemask_epi8(v33)) / 2;
 					v35 = 7 - v34;
-					v36 = *(unsigned __int16*)(param_buffer + 2i64 * (unsigned int)(7 - v34) + 104);
+					v36 = *(unsigned __int16*)(param_buffer + 2LL * (unsigned int)(7 - v34) + 104);
 					v37 = (v31 & 0x7FFF)
 						+ (v31 >> 15)
-						* (*(unsigned __int16*)(param_buffer + 2i64 * (unsigned int)(8 - v34) + 104) - (unsigned int)v36)
+						* (*(unsigned __int16*)(param_buffer + 2LL * (unsigned int)(8 - v34) + 104) - (unsigned int)v36)
 						- v36;
-					if (v37 < 0x100000000i64)
+					if (v37 < 0x100000000LL)
 					{
 						v38 = *(unsigned int*)((*(uint64_t*)(param_buffer + 32) & v19) + *(uint64_t*)(param_buffer + 16));
 						*(uint64_t*)(param_buffer + 24) = v19 + 4;
@@ -1789,7 +1783,7 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 					v40 = _mm_add_epi16(_mm_and_si128(v33, (__m128i)_mm_set_epi32(0x7f277f27, 0x7f277f27, 0x7f277f27, 0x7f270000)), v14);
 					*(uint64_t*)(param_buffer + 8) = v37;
 					*(uint64_t*)param_buffer = v39;
-					*(__m128i*)(param_buffer + 104) = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(v40, v32), 5u), v32);
+					*(__m128i_u*)(param_buffer + 104) = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(v40, v32), 5u), v32);
 					v41 = _mm_loadu_si128((const __m128i*)(param_buffer + 86));
 					v42 = _mm_cmpgt_epi16(v41, _mm_shuffle_epi8(_mm_cvtsi32_si128(v39 & 0x3FFF), v10));
 					v43 = (int)__popcnt(_mm_movemask_epi8(v42)) / 2;
@@ -1798,9 +1792,9 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 					v45 = *(unsigned __int16*)(param_buffer + 2 * v195 + 84);
 					v46 = (v39 & 0x3FFF)
 						+ (v39 >> 14)
-						* (*(unsigned __int16*)(param_buffer + 2i64 * (unsigned int)(9 - v43) + 84) - (unsigned int)v45)
+						* (*(unsigned __int16*)(param_buffer + 2LL * (unsigned int)(9 - v43) + 84) - static_cast<uint32_t>(reinterpret_cast<uintptr_t>(v45)))
 						- v45;
-					if (v46 < 0x100000000i64)
+					if (v46 < 0x100000000LL)
 					{
 						v47 = *(uint64_t*)(param_buffer + 24);
 						v48 = *(unsigned int*)((v47 & *(uint64_t*)(param_buffer + 32)) + *(uint64_t*)(param_buffer + 16));
@@ -1811,7 +1805,7 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 					v50 = _mm_add_epi16(_mm_and_si128(v42, (__m128i)_mm_set_epi32(0x3e083e08, 0x3e083e08, 0x3e083e08, 0x3e083e08)), v13);
 					*(uint64_t*)param_buffer = v49;
 					*(uint64_t*)(param_buffer + 8) = v46;
-					*(__m128i*)(param_buffer + 86) = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(v50, v41), 6u), v41);
+					*(__m128i_u*)(param_buffer + 86) = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(v50, v41), 6u), v41);
 					if (v44 <= 5)
 					{
 						v59 = v35 + 8 * (v44 + 2);
@@ -1823,7 +1817,7 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 						if (v44 == 16)
 						{
 							v52 = v49 >> 3;
-							if (v49 >> 3 < 0x100000000i64)
+							if (v49 >> 3 < 0x100000000LL)
 							{
 								v53 = *(uint64_t*)(param_buffer + 24);
 								v54 = *(unsigned int*)((v53 & *(uint64_t*)(param_buffer + 32)) + *(uint64_t*)(param_buffer + 16));
@@ -1843,7 +1837,7 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 							v55 = v195;
 						}
 						v56 = v51 >> ((unsigned __int8)v44 - 3);
-						if (v56 < 0x100000000i64)
+						if (v56 < 0x100000000LL)
 						{
 							v57 = *(uint64_t*)(param_buffer + 24);
 							v58 = *(unsigned int*)((v57 & *(uint64_t*)(param_buffer + 32)) + *(uint64_t*)(param_buffer + 16));
@@ -1876,12 +1870,12 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 					v64 = _mm_cmpgt_epi16(v61, v62);
 					v65 = __popcnt(_mm_movemask_epi8(_mm_packs_epi16(v63, v64)));
 					v66 = 16 - v65;
-					v67 = *(unsigned __int16*)(param_buffer + 2i64 * (16 - v65) + 122);
-					v68 = (*(uint64_t*)param_buffer & 0x7FFFi64)
+					v67 = *(unsigned __int16*)(param_buffer + 2LL * (16 - v65) + 122);
+					v68 = (*(uint64_t*)param_buffer & 0x7FFFLL)
 						+ (*(uint64_t*)param_buffer >> 15)
-						* (*(unsigned __int16*)(param_buffer + 2i64 * (17 - v65) + 122) - (unsigned int)v67)
+						* (*(unsigned __int16*)(param_buffer + 2LL * (17 - v65) + 122) - (unsigned int)v67)
 						- v67;
-					if (v68 < 0x100000000i64)
+					if (v68 < 0x100000000LL)
 					{
 						v69 = *(uint64_t*)(param_buffer + 24);
 						v70 = *(unsigned int*)((v69 & *(uint64_t*)(param_buffer + 32)) + *(uint64_t*)(param_buffer + 16));
@@ -1895,12 +1889,12 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 					*(uint64_t*)param_buffer = v71;
 					*(uint64_t*)(param_buffer + 8) = v68;
 					v74 = v71;
-					*(__m128i*)(param_buffer + 124) = _mm_add_epi16(
+					*(__m128i_u*)(param_buffer + 124) = _mm_add_epi16(
 						_mm_srai_epi16(
 							_mm_sub_epi16(_mm_add_epi16(_mm_and_si128(v63, v12), v13), v60),
 							6u),
 						v60);
-					*(__m128i*)(param_buffer + 140) = _mm_add_epi16(
+					*(__m128i_u*)(param_buffer + 140) = _mm_add_epi16(
 						_mm_srai_epi16(
 							_mm_sub_epi16(_mm_add_epi16(_mm_and_si128(v64, v12), v11), v61),
 							6u),
@@ -1915,11 +1909,11 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 							v78 = _mm_cmpgt_epi16(v75, v77);
 							v79 = _mm_cmpgt_epi16(v76, v77);
 							v80 = __popcnt(_mm_movemask_epi8(_mm_packs_epi16(v78, v79)));
-							v81 = *(unsigned __int16*)(param_buffer + 2i64 * (16 - v80) + 158);
+							v81 = *(unsigned __int16*)(param_buffer + 2LL * (16 - v80) + 158);
 							v82 = (v71 & 0x3FFF)
-								+ (v71 >> 14) * (*(unsigned __int16*)(param_buffer + 2i64 * (17 - v80) + 158) - (unsigned int)v81)
+								+ (v71 >> 14) * (*(unsigned __int16*)(param_buffer + 2LL * (17 - v80) + 158) - (unsigned int)v81)
 								- v81;
-							if (v82 < 0x100000000i64)
+							if (v82 < 0x100000000LL)
 							{
 								v83 = *(uint64_t*)(param_buffer + 24);
 								v84 = *(unsigned int*)((v83 & *(uint64_t*)(param_buffer + 32)) + *(uint64_t*)(param_buffer + 16));
@@ -1937,7 +1931,7 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 										v76),
 									5u),
 								v76);
-							*(__m128i*)(param_buffer + 160) = _mm_add_epi16(
+							*(__m128i_u*)(param_buffer + 160) = _mm_add_epi16(
 								_mm_srai_epi16(
 									_mm_sub_epi16(
 										_mm_add_epi16(
@@ -1946,7 +1940,7 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 										v75),
 									5u),
 								v75);
-							*(__m128i*)(param_buffer + 176) = v85;
+							*(__m128i_u*)(param_buffer + 176) = v85;
 							*(uint64_t*)(param_buffer + 8) = v82;
 						}
 						else
@@ -1966,23 +1960,23 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 							v98 = __popcnt(_mm_movemask_epi8(_mm_packs_epi16(v92, v93)));
 							v99 = __popcnt(_mm_movemask_epi8(_mm_packs_epi16(v96, v97)));
 							v100 = 16 - v98;
-							v101 = *(unsigned __int16*)(param_buffer + 2i64 * (16 - v98) + 194);
+							v101 = *(unsigned __int16*)(param_buffer + 2LL * (16 - v98) + 194);
 							v102 = 15 - v99;
 							v103 = *(unsigned __int16*)(param_buffer + 2 * v102 + 230);
 							v104 = (v71 & 0x7FFF)
-								+ (v71 >> 15) * (*(unsigned __int16*)(param_buffer + 2i64 * (17 - v98) + 194) - (unsigned int)v101)
+								+ (v71 >> 15) * (*(unsigned __int16*)(param_buffer + 2LL * (17 - v98) + 194) - (unsigned int)v101)
 								- v101;
 							v105 = (v68 & 0x3FFF)
-								+ (v68 >> 14) * (*(unsigned __int16*)(param_buffer + 2i64 * (16 - v99) + 230) - (unsigned int)v103)
+								+ (v68 >> 14) * (*(unsigned __int16*)(param_buffer + 2LL * (16 - v99) + 230) - (unsigned int)v103)
 								- v103;
-							if (v104 < 0x100000000i64)
+							if (v104 < 0x100000000LL)
 							{
 								v106 = *(uint64_t*)(param_buffer + 24);
 								v107 = *(unsigned int*)((v106 & *(uint64_t*)(param_buffer + 32)) + *(uint64_t*)(param_buffer + 16));
 								*(uint64_t*)(param_buffer + 24) = v106 + 4;
 								v104 = v107 | (v104 << 32);
 							}
-							if (v105 < 0x100000000i64)
+							if (v105 < 0x100000000LL)
 							{
 								v108 = *(uint64_t*)(param_buffer + 24);
 								v109 = *(unsigned int*)((v108 & *(uint64_t*)(param_buffer + 32)) + *(uint64_t*)(param_buffer + 16));
@@ -1994,22 +1988,22 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 							*(uint64_t*)(param_buffer + 8) = v105;
 							*(uint64_t*)param_buffer = v104;
 							v112 = v104 & ((1 << (17 - v98)) - 1);
-							*(__m128i*)(param_buffer + 196) = _mm_add_epi16(
+							*(__m128i_u*)(param_buffer + 196) = _mm_add_epi16(
 								_mm_srai_epi16(
 									_mm_sub_epi16(_mm_add_epi16(_mm_and_si128(v92, v12), v13), v86),
 									6u),
 								v86);
-							*(__m128i*)(param_buffer + 212) = _mm_add_epi16(
+							*(__m128i_u*)(param_buffer + 212) = _mm_add_epi16(
 								_mm_srai_epi16(
 									_mm_sub_epi16(_mm_add_epi16(_mm_and_si128(v93, v12), v11), v87),
 									6u),
 								v87);
 							v113 = v104 >> (17 - (unsigned __int8)v98);
-							*(__m128i*)(param_buffer + 230) = _mm_add_epi16(
+							*(__m128i_u*)(param_buffer + 230) = _mm_add_epi16(
 								_mm_srai_epi16(_mm_sub_epi16(_mm_add_epi16(v110, v72), v88), 6u),
 								v88);
-							*(__m128i*)(param_buffer + 246) = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(v111, v89), 6u), v89);
-							if (v113 < 0x100000000i64)
+							*(__m128i_u*)(param_buffer + 246) = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(v111, v89), 6u), v89);
+							if (v113 < 0x100000000LL)
 							{
 								v114 = *(uint64_t*)(param_buffer + 24);
 								v115 = *(unsigned int*)((v114 & *(uint64_t*)(param_buffer + 32)) + *(uint64_t*)(param_buffer + 16));
@@ -2026,17 +2020,17 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 					v116 = 3;
 					if ((unsigned int)(v73 - 3) < 3)
 						v116 = v73 - 3;
-					v117 = 218i64 * v116;
+					v117 = 218LL * v116;
 					v118 = param_buffer + v117;
 					v119 = _mm_loadu_si128((const __m128i*)(param_buffer + v117 + 264));
 					v120 = _mm_cmpgt_epi16(v119, _mm_shuffle_epi8(_mm_cvtsi32_si128(v71 & 0xFFF), v10));
 					v121 = (int)__popcnt(_mm_movemask_epi8(v120)) / 2;
-					v122 = *(unsigned __int16*)(param_buffer + 2i64 * (unsigned int)(7 - v121) + v117 + 264);
+					v122 = *(unsigned __int16*)(param_buffer + 2LL * (unsigned int)(7 - v121) + v117 + 264);
 					v123 = (v74 & 0xFFF)
 						+ (v74 >> 12)
-						* (*(unsigned __int16*)(param_buffer + 2i64 * (unsigned int)(8 - v121) + v117 + 264) - (unsigned int)v122)
+						* (*(unsigned __int16*)(param_buffer + 2LL * (unsigned int)(8 - v121) + v117 + 264) - (unsigned int)v122)
 						- v122;
-					if (v123 < 0x100000000i64)
+					if (v123 < 0x100000000LL)
 					{
 						v124 = *(uint64_t*)(param_buffer + 24);
 						v125 = *(unsigned int*)((v124 & *(uint64_t*)(param_buffer + 32)) + *(uint64_t*)(param_buffer + 16));
@@ -2046,11 +2040,11 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 					v126 = _mm_add_epi16(_mm_and_si128(v120, (__m128i)_mm_set_epi32(0xf270f27, 0xf270f27, 0xf270f27, 0xf270000)), v14);
 					*(uint64_t*)param_buffer = *(uint64_t*)(param_buffer + 8);
 					*(uint64_t*)(param_buffer + 8) = v123;
-					*(__m128i*)(v118 + 264) = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(v126, v119), 5u), v119);
+					*(__m128i_u*)(v118 + 264) = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(v126, v119), 5u), v119);
 					if ((unsigned int)(7 - v121) > 1)
 					{
 						v155 = _mm_loadu_si128((const __m128i*)(v118 + 368));
-						v156 = v117 + param_buffer + 16i64 * (unsigned int)(5 - v121);
+						v156 = v117 + param_buffer + 16LL * (unsigned int)(5 - v121);
 						v157 = _mm_loadu_si128((const __m128i*)(v156 + 386));
 						v158 = 3 * (7 - v121);
 						v159 = _mm_shufflelo_epi16(_mm_cvtsi32_si128(*(uint32_t*)param_buffer & 0x1FFF), 0);
@@ -2061,16 +2055,16 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 						v164 = (unsigned int)(7 - v163);
 						v165 = *(unsigned __int16*)(v156 + 2 * v164 + 386);
 						v166 = (int)__popcnt(_mm_movemask_epi8(v162)) / 2;
-						v167 = *(unsigned __int16*)(v118 + 2i64 * (unsigned int)(7 - v166) + 368);
-						v168 = (*(uint64_t*)param_buffer & 0x1FFFi64)
+						v167 = *(unsigned __int16*)(v118 + 2LL * (unsigned int)(7 - v166) + 368);
+						v168 = (*(uint64_t*)param_buffer & 0x1FFFLL)
 							+ (*(uint64_t*)param_buffer >> 13)
-							* (*(unsigned __int16*)(v156 + 2i64 * (8 - v163) + 386) - (unsigned int)v165)
+							* (*(unsigned __int16*)(v156 + 2LL * (8 - v163) + 386) - (unsigned int)v165)
 							- v165;
-						v169 = (*(uint64_t*)(param_buffer + 8) & 0x7FFFi64)
+						v169 = (*(uint64_t*)(param_buffer + 8) & 0x7FFFLL)
 							+ (*(uint64_t*)(param_buffer + 8) >> 15)
-							* (*(unsigned __int16*)(v118 + 2i64 * (8 - v166) + 368) - (unsigned int)v167)
+							* (*(unsigned __int16*)(v118 + 2LL * (8 - v166) + 368) - (unsigned int)v167)
 							- v167;
-						if (v168 >= 0x100000000i64)
+						if (v168 >= 0x100000000LL)
 						{
 							v171 = *(uint64_t*)(param_buffer + 24);
 						}
@@ -2081,7 +2075,7 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 							v168 = *(unsigned int*)((v170 & *(uint64_t*)(param_buffer + 32)) + *(uint64_t*)(param_buffer + 16)) | (v168 << 32);
 							*(uint64_t*)(param_buffer + 24) = v170 + 4;
 						}
-						if (v169 < 0x100000000i64)
+						if (v169 < 0x100000000LL)
 						{
 							v172 = *(unsigned int*)((v171 & *(uint64_t*)(param_buffer + 32)) + *(uint64_t*)(param_buffer + 16));
 							*(uint64_t*)(param_buffer + 24) = v171 + 4;
@@ -2091,11 +2085,11 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 						v174 = _mm_add_epi16(_mm_and_si128(v162, (__m128i)_mm_set_epi32(0x7e477e47, 0x7e477e47, 0x7e477e47, 0x7e477e47)), v72);
 						*(uint64_t*)param_buffer = v168;
 						*(uint64_t*)(param_buffer + 8) = v169;
-						*(__m128i*)(v156 + 386) = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(v173, v157), 6u), v157);
-						*(__m128i*)(v118 + 368) = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(v174, v155), 6u), v155);
+						*(__m128i_u*)(v156 + 386) = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(v173, v157), 6u), v157);
+						*(__m128i_u*)(v118 + 368) = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(v174, v155), 6u), v155);
 						v175 = *(uint64_t*)param_buffer >> (v158 - 3);
 						v176 = *(uint32_t*)param_buffer & ((1 << (v158 - 3)) - 1);
-						if (v175 < 0x100000000i64)
+						if (v175 < 0x100000000LL)
 						{
 							v177 = *(uint64_t*)(param_buffer + 24);
 							v178 = *(unsigned int*)((v177 & *(uint64_t*)(param_buffer + 32)) + *(uint64_t*)(param_buffer + 16));
@@ -2108,7 +2102,7 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 						v145 = ((7 - v166) | (8 * v176) | (((uint32_t)v164 + 1) << v158)) + 1;
 						v180 = _mm_slli_si128(_mm_loadu_si128((const __m128i*)(param_buffer + 1140)), 4);
 						*(uint8_t*)(param_buffer + 1139) = v179 - (v179 >> 2) + 1;
-						*(__m128i*)(param_buffer + 1140) = _mm_or_si128(v180, _mm_cvtsi32_si128(v145));
+						*(__m128i_u*)(param_buffer + 1140) = _mm_or_si128(v180, _mm_cvtsi32_si128(v145));
 					LABEL_73:
 						v18 = v192;
 					}
@@ -2124,18 +2118,18 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 							v132 = _mm_cmpgt_epi16(v128, _mm_unpacklo_epi16(v130, v130));
 							v133 = (int)__popcnt(_mm_movemask_epi8(v131)) / 2;
 							v134 = 7 - v133;
-							v135 = *(unsigned __int16*)(v118 + 2i64 * (unsigned int)(7 - v133) + 332);
+							v135 = *(unsigned __int16*)(v118 + 2LL * (unsigned int)(7 - v133) + 332);
 							v136 = (int)__popcnt(_mm_movemask_epi8(v132)) / 2;
-							v137 = *(unsigned __int16*)(v118 + 2i64 * (unsigned int)(7 - v136) + 350);
-							v138 = (*(uint64_t*)param_buffer & 0x7FFFi64)
+							v137 = *(unsigned __int16*)(v118 + 2LL * (unsigned int)(7 - v136) + 350);
+							v138 = (*(uint64_t*)param_buffer & 0x7FFFLL)
 								+ (*(uint64_t*)param_buffer >> 15)
-								* (*(unsigned __int16*)(v118 + 2i64 * (unsigned int)(8 - v133) + 332) - (unsigned int)v135)
+								* (*(unsigned __int16*)(v118 + 2LL * (unsigned int)(8 - v133) + 332) - (unsigned int)v135)
 								- v135;
-							v139 = (*(uint64_t*)(param_buffer + 8) & 0x7FFFi64)
+							v139 = (*(uint64_t*)(param_buffer + 8) & 0x7FFFLL)
 								+ (*(uint64_t*)(param_buffer + 8) >> 15)
-								* (*(unsigned __int16*)(v118 + 2i64 * (unsigned int)(8 - v136) + 350) - (unsigned int)v137)
+								* (*(unsigned __int16*)(v118 + 2LL * (unsigned int)(8 - v136) + 350) - (unsigned int)v137)
 								- v137;
-							if (v138 >= 0x100000000i64)
+							if (v138 >= 0x100000000LL)
 							{
 								v141 = *(uint64_t*)(param_buffer + 24);
 							}
@@ -2146,7 +2140,7 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 								v138 = *(unsigned int*)((v140 & *(uint64_t*)(param_buffer + 32)) + *(uint64_t*)(param_buffer + 16)) | (v138 << 32);
 								*(uint64_t*)(param_buffer + 24) = v140 + 4;
 							}
-							if (v139 < 0x100000000i64)
+							if (v139 < 0x100000000LL)
 							{
 								v142 = *(unsigned int*)((*(uint64_t*)(param_buffer + 32) & v141) + *(uint64_t*)(param_buffer + 16));
 								*(uint64_t*)(param_buffer + 24) = v141 + 4;
@@ -2159,11 +2153,11 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 							*(uint64_t*)param_buffer = v138;
 							*(uint64_t*)(param_buffer + 8) = v139;
 							v145 = ((7 - v136) | (8 * v134)) + 1;
-							*(__m128i*)(v118 + 332) = _mm_add_epi16(_mm_srai_epi16(v144, 7u), v127);
-							*(__m128i*)(v118 + 350) = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(v143, v128), 5u), v128);
+							*(__m128i_u*)(v118 + 332) = _mm_add_epi16(_mm_srai_epi16(v144, 7u), v127);
+							*(__m128i_u*)(v118 + 350) = _mm_add_epi16(_mm_srai_epi16(_mm_sub_epi16(v143, v128), 5u), v128);
 							goto LABEL_73;
 						}
-						v146 = v117 + param_buffer + 10i64 * *(unsigned __int8*)(param_buffer + 1139);
+						v146 = v117 + param_buffer + 10LL * *(unsigned __int8*)(param_buffer + 1139);
 						v147 = _mm_loadl_epi64((const __m128i*)(v146 + 282));
 						v148 = (int)__popcnt(
 							_mm_movemask_epi8(
@@ -2173,11 +2167,11 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 							/ 2;
 						v149 = (unsigned int)(3 - v148);
 						v150 = *(unsigned __int16*)(v146 + 2 * v149 + 282);
-						v151 = (*(uint64_t*)param_buffer & 0x3FFFi64)
+						v151 = (*(uint64_t*)param_buffer & 0x3FFFLL)
 							+ (*(uint64_t*)param_buffer >> 14)
-							* (*(unsigned __int16*)(v146 + 2i64 * (unsigned int)(4 - v148) + 282) - (unsigned int)v150)
+							* (*(unsigned __int16*)(v146 + 2LL * (unsigned int)(4 - v148) + 282) - (unsigned int)v150)
 							- v150;
-						if (v151 < 0x100000000i64)
+						if (v151 < 0x100000000LL)
 						{
 							v152 = *(uint64_t*)(param_buffer + 24);
 							v153 = *(unsigned int*)((v152 & *(uint64_t*)(param_buffer + 32)) + *(uint64_t*)(param_buffer + 16));
@@ -2204,7 +2198,7 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 
 					}
 					v181 = *(uint64_t*)(param_buffer + 149208);
-					v182 = 0i64;
+					v182 = 0LL;
 					v183 = v181 + *(uint64_t*)(param_buffer + 149200);
 					v184 = v183 - v145;
 					*(uint64_t*)(param_buffer + 149208) = v181 + v73;
@@ -2425,6 +2419,9 @@ void RTech::DecompressStreamedBuffer(const char* const in, char* const out, uint
 	unreachable();
 }
 
+#if defined(__SANITIZE_ADDRESS__)
+__attribute__((no_sanitize("address")))
+#endif
 static uint64_t Pak_StringToGuidAligned(const char* string)
 {
 	uint64_t         v1; // r9
@@ -2461,18 +2458,21 @@ static uint64_t Pak_StringToGuidAligned(const char* string)
 			} while (v10 >= 0x100);
 		}
 		v11 = 0x633D5F1 * v1;
-		v12 = (0xFB8C4D96501i64 * (uint64_t)(((v5 & *(uint32_t*)string) - 45 * (v8 >> 7)) & 0xDFDFDFDF)) >> 24;
+		v12 = (0xFB8C4D96501LL * (uint64_t)(((v5 & *(uint32_t*)string) - 45 * (v8 >> 7)) & 0xDFDFDFDF)) >> 24;
 		if (v4)
 			break;
 		string += 4;
 		v1 = ((v11 + v12) >> 61) ^ (v11 + v12);
 	}
 	v13 = -1;
-	if (_BitScanReverse((unsigned long*)&v15, v5))
+	if (_BitScanReverse(reinterpret_cast<uint32_t*>(&v15), v5))
 		v13 = v15;
-	return v12 + v11 - 0xAE502812AA7333i64 * (uint32_t)(i + v13 / 8);
+	return v12 + v11 - 0xAE502812AA7333LL * (uint32_t)(i + v13 / 8);
 }
 
+#if defined(__SANITIZE_ADDRESS__)
+__attribute__((no_sanitize("address")))
+#endif
 static uint64_t Pak_StringToGuidUnaligned(const char* string)
 {
 	uint64_t        v1; // rbx
@@ -2530,16 +2530,16 @@ static uint64_t Pak_StringToGuidUnaligned(const char* string)
 			} while (v11 >= 0x100);
 		}
 		v12 = 0x633D5F1 * v1;
-		v13 = (0xFB8C4D96501i64 * (uint64_t)((v7 - 45 * (v9 >> 7)) & 0xDFDFDFDF)) >> 24;
+		v13 = (0xFB8C4D96501LL * (uint64_t)((v7 - 45 * (v9 >> 7)) & 0xDFDFDFDF)) >> 24;
 		if (v5)
 			break;
-		v2 += 4i64;
+		v2 += 4LL;
 		v1 = ((v12 + v13) >> 61) ^ (v12 + v13);
 	}
 	v14 = -1;
-	if (_BitScanReverse((unsigned long*)&v16, v6))
+	if (_BitScanReverse(reinterpret_cast<uint32_t*>(&v16), v6))
 		v14 = v16;
-	return v13 + v12 - 0xAE502812AA7333i64 * (uint32_t)(i + v14 / 8);
+	return v13 + v12 - 0xAE502812AA7333LL * (uint32_t)(i + v14 / 8);
 }
 
 uint64_t __fastcall RTech::StringToGuid(const char* str)

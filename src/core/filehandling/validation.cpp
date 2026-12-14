@@ -16,7 +16,7 @@
 #define DECLARE_ASSET_VERSION_HEADER_SIZE(asset, version, ...) constexpr uint32_t asset##_V##version[] = { __VA_ARGS__ }
 #define VERSION_ENTRY(asset, version) { version, asset##_V##version, sizeof(asset##_V##version) / sizeof(asset##_V##version[0]) }
 #define DECLARE_VERSION_FOR_VALIDATION(asset) .knownVersions = asset##_VERSIONS, .knownVersionCount = (sizeof(asset##_VERSIONS) / sizeof((asset##_VERSIONS)[0]))
-#define ADD_TO_BANK(asset) { AssetType_t::##asset, asset##_VALIDATION }
+#define ADD_TO_BANK(asset) { AssetType_t::asset, asset##_VALIDATION }
 
 struct KnownVersion_t
 {

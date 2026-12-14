@@ -119,10 +119,10 @@ __forceinline __m128 QuaternionBlendSIMD(const __m128& p, const __m128& q, float
 void QuaternionBlend(const Quaternion& p, const Quaternion& q, float t, Quaternion& qt)
 {
 #if MATH_SIMD
-	__m128 psimd = _mm_load_ps(p.Base());
-	__m128 qsimd = _mm_load_ps(q.Base());
+	__m128 psimd = _mm_loadu_ps(p.Base());
+	__m128 qsimd = _mm_loadu_ps(q.Base());
 	__m128 qtsimd = QuaternionBlendSIMD(psimd, qsimd, t);
-	_mm_store_ps(qt.Base(), qtsimd);
+	_mm_storeu_ps(qt.Base(), qtsimd);
 #else
 	// decide if one of the quaternions is backwards
 	Quaternion q2;
@@ -301,6 +301,23 @@ void QuaternionAngles(const Quaternion& q, QAngle& angles)
 #endif // MATH_ASSERTS
 }
 
+namespace
+{
+FORCEINLINE __m128 SimdSinCosPs(__m128 *outCos, __m128 angle) noexcept
+{
+	alignas(16) float a[4];
+	alignas(16) float s[4];
+	alignas(16) float c[4];
+	_mm_store_ps(a, angle);
+	for (int i = 0; i < 4; ++i)
+	{
+		::sincosf(a[i], &s[i], &c[i]);
+	}
+	*outCos = _mm_load_ps(c);
+	return _mm_load_ps(s);
+}
+} // namespace
+
 // degree angle to quaternion
 static const __m128 aqScaleDegrees = _mm_set_ps1(DEG2RAD(0.5f));
 void AngleQuaternion(const QAngle& angles, Quaternion& outQuat)
@@ -314,11 +331,10 @@ void AngleQuaternion(const QAngle& angles, Quaternion& outQuat)
 
 #if MATH_SIMD
 	__m128 degrees, /*scale,*/ sine, cosine;
-	degrees = _mm_load_ps(angles.Base());
-	//scale = ReplicateX4(DEG2RAD(0.5f));
+	degrees = _mm_setr_ps(angles.x, angles.y, angles.z, 0.0f);
 	degrees = _mm_mul_ps(degrees, aqScaleDegrees);
 
-	sine = _mm_sincos_ps(&cosine, degrees);
+	sine = SimdSinCosPs(&cosine, degrees);
 
 	// NOTE: The ordering here is *different* from the AngleQuaternion above
 	// because p, y, r are not in the same locations in QAngle + RadianEuler. Yay!
@@ -374,11 +390,10 @@ void AngleQuaternion(const RadianEuler& angles, Quaternion& outQuat)
 
 #if MATH_SIMD
 	__m128 radians, /*scale,*/ sine, cosine;
-	radians = _mm_load_ps(angles.Base());
-	//scale = ReplicateX4(0.5f);
+	radians = _mm_setr_ps(angles.x, angles.y, angles.z, 0.0f);
 	radians = _mm_mul_ps(radians, aqScaleRadians);
 
-	sine = _mm_sincos_ps(&cosine, radians);
+	sine = SimdSinCosPs(&cosine, radians);
 
 	// NOTE: The ordering here is *different* from the AngleQuaternion below
 	// because p, y, r are not in the same locations in QAngle + RadianEuler. Yay!
@@ -446,14 +461,14 @@ void NormalizeAngles(QAngle& angles)
 
 typedef __m128 fltx4;
 
-const uint32_t __declspec(align(16)) g_SIMD_ComponentMask[4][4] =
+alignas(16) const uint32_t g_SIMD_ComponentMask[4][4] =
 {
 	{ 0xFFFFFFFF, 0, 0, 0 }, { 0, 0xFFFFFFFF, 0, 0 }, { 0, 0, 0xFFFFFFFF, 0 }, { 0, 0, 0, 0xFFFFFFFF }
 };
 
 FORCEINLINE fltx4 LoadUnalignedSIMD(const void* pSIMD)
 {
-	return *(reinterpret_cast<const fltx4*> (pSIMD));
+	return _mm_loadu_ps(static_cast<const float*>(pSIMD));
 }
 
 FORCEINLINE void StoreUnalignedSIMD(float* pSIMD, const fltx4& a)

@@ -27,7 +27,7 @@ static constexpr __m128 simd_Four_Ones = { 1.0f, 1.0f, 1.0f, 1.0f };
 static constexpr __m128 simd_Four_Twos = { 2.0f, 2.0f, 2.0f, 2.0f };
 static constexpr __m128 simd_Four_Threes = { 3.0f, 3.0f, 3.0f, 3.0f };
 
-static constexpr __m128 simd_NegativeMask = { .m128_u32 = { 0x80000000, 0x80000000, 0x80000000, 0x80000000 } };
+static inline const __m128 simd_NegativeMask = _mm_castsi128_ps(_mm_set1_epi32(static_cast<int>(0x80000000u)));
 
 // custom implementation eventually tm
 template<typename T>
@@ -36,45 +36,22 @@ inline T clamp(T val, T min, T max)
 	return std::clamp(val, min, max);
 }
 
-// source engine macros
-// [rika]: I do not like these
-#define SubFloat(m, i) (m.m128_f32[i])
-#define SubInt(m, i) (m.m128_i32[i])
-
-#define BINOP(op) 														\
-	__m128 retVal;                                          				\
-	SubFloat( retVal, 0 ) = ( SubFloat( a, 0 ) op SubFloat( b, 0 ) );	\
-	SubFloat( retVal, 1 ) = ( SubFloat( a, 1 ) op SubFloat( b, 1 ) );	\
-	SubFloat( retVal, 2 ) = ( SubFloat( a, 2 ) op SubFloat( b, 2 ) );	\
-	SubFloat( retVal, 3 ) = ( SubFloat( a, 3 ) op SubFloat( b, 3 ) );	\
-    return retVal;
-
-#define IBINOP(op) 														\
-	__m128 retVal;														\
-	SubInt( retVal, 0 ) = ( SubInt( a, 0 ) op SubInt ( b, 0 ) );		\
-	SubInt( retVal, 1 ) = ( SubInt( a, 1 ) op SubInt ( b, 1 ) );		\
-	SubInt( retVal, 2 ) = ( SubInt( a, 2 ) op SubInt ( b, 2 ) );		\
-	SubInt( retVal, 3 ) = ( SubInt( a, 3 ) op SubInt ( b, 3 ) );		\
-    return retVal;
+#define SubFloat(m, i) SimdGetF32((m), (i))
+#define SubInt(m, i) SimdGetI32((m), (i))
 
 __forceinline __m128 OrSIMD(const __m128& a, const __m128& b)				// a | b
 {
-	IBINOP(| );
+	return _mm_or_ps(a, b);
 }
 
 __forceinline __m128 AndSIMD(const __m128& a, const __m128& b)				// a & b
 {
-	IBINOP(&);
+	return _mm_and_ps(a, b);
 }
 
 __forceinline __m128 AndNotSIMD(const __m128& a, const __m128& b)			// ~a & b
 {
-	__m128 retVal;
-	SubInt(retVal, 0) = ~SubInt(a, 0) & SubInt(b, 0);
-	SubInt(retVal, 1) = ~SubInt(a, 1) & SubInt(b, 1);
-	SubInt(retVal, 2) = ~SubInt(a, 2) & SubInt(b, 2);
-	SubInt(retVal, 3) = ~SubInt(a, 3) & SubInt(b, 3);
-	return retVal;
+	return _mm_andnot_ps(a, b);
 }
 
 
@@ -142,7 +119,7 @@ __forceinline const float DotSIMD(const __m128& a, const __m128& b)
 	const __m128 sum = _mm_add_ps(shfl0, product);
 	const __m128 shfl1 = _mm_shuffle_ps(sum, sum, _MM_SHUFFLE(0, 1, 2, 3));
 
-	const float flDot = shfl1.m128_f32[0] + sum.m128_f32[0];
+	const float flDot = _mm_cvtss_f32(shfl1) + _mm_cvtss_f32(sum);
 
 	return flDot;
 }
@@ -221,7 +198,7 @@ inline const float SimpleSpline(const float flVal)
 {
 #ifdef  MATH_SIMD
 	__m128 val = ReplicateX4(flVal);
-	return SimpleSpline(val).m128_f32[0];
+	return _mm_cvtss_f32(SimpleSpline(val));
 #else
 	return 0.0f;
 #endif //  MATH_SIMD

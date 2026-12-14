@@ -3,9 +3,7 @@
 
 #if !defined(MILES_NO_RADAUDIO)
 #include <game/rtech/utils/utils.h>
-#include <thirdparty/radaudio/rada_decode.h>
-
-#pragma comment(lib, "thirdparty/radaudio/radaudio_decoder_win64.lib")
+#include <rada_decode.h>
 
 #define min(a,b) a < b ? a : b
 

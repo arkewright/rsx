@@ -108,6 +108,7 @@ public:
 
     void clear()
     {
+        std::unique_lock<std::mutex> lock(queueMutex);
         // https://stackoverflow.com/questions/709146/how-do-i-clear-the-stdqueue-efficiently#comment4574774_709161
         std::queue<std::function<void()>>().swap(tasks);
     }

@@ -48,4 +48,4 @@ public:
 
 #if !defined(VECTOR_NO_HLSL_TYPES)
 typedef Vector2D float2;
-#endif;
+#endif

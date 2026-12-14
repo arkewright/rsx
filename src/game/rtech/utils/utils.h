@@ -143,7 +143,7 @@ namespace
     };
 }
 
-#define PAK_DECODE_MASK 0xFFFFFFFFFFFFFFFFui64
+#define PAK_DECODE_MASK 0xFFFFFFFFFFFFFFFFULL
 
 enum eCompressionType : uint8_t
 {

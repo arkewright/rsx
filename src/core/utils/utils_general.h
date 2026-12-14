@@ -54,8 +54,13 @@ inline char* const removeExtension(char* const src)
 	return src;
 }
 
-inline void AppendSlash(std::string& svInput, const char separator = '\\')
+inline void AppendSlash(std::string& svInput, const char separator = '/')
 {
+	if (svInput.empty())
+	{
+		svInput.push_back(separator);
+		return;
+	}
 	char lchar = svInput[svInput.size() - 1];
 
 	if (lchar != '\\' && lchar != '/')
@@ -340,10 +345,9 @@ public:
     void Build(const char* input)
     {
         filters.clear();
-        inputBuf = input;
+        inputBuf = input ? input : "";
 
-        const size_t stringLen = strlen(input);
-        TxtRange txtInputRange(input, input + stringLen);
+        TxtRange txtInputRange(inputBuf.data(), inputBuf.data() + inputBuf.size());
         txtInputRange.split(',', &filters);
 
         grepCnt = 0;

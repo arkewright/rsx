@@ -624,7 +624,9 @@ const bool CPakFile::ParseStreamedFile(const std::string& fileName, bool opt)
     };
     std::unique_ptr<StarPak_t> pakEntry = std::make_unique<StarPak_t>();
 
-    const std::string path = std::filesystem::path(GetFilePath()).parent_path().string().append("\\" + fileName);
+    std::string normalizedStarPakName = fileName;
+    std::ranges::replace(normalizedStarPakName, '\\', '/');
+    const std::string path = (std::filesystem::path(GetFilePath()).parent_path() / std::filesystem::path(normalizedStarPakName).filename()).string();
     pakEntry.get()->filePath = path;
 
     StreamIO file;

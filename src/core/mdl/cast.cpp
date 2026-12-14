@@ -202,7 +202,7 @@ namespace cast
 
 		if (it != nodes.end())
 		{
-			return it._Ptr;
+			return std::to_address(it);
 		}
 
 		return nullptr;

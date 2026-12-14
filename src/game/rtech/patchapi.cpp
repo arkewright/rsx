@@ -261,11 +261,11 @@ __int64 PakPatch_DecodeData(char* buffer, int arrayBitDepth, char* out_1, char* 
     //       doesn't care about other usages.
     char numBitsForLowerComponent;
 
-    unsigned long msbIndex;
+    uint32_t msbIndex = 0;
 
     // Seems to be determining the number of bits used for the lower of two bitpacked components
     // For the calls made by RSX, numBitsForLowerComponent always seems to end up as 3
-    if (!_BitScanReverse(&msbIndex, arrayBitDepth - 2))
+    if (!_BitScanReverse(&msbIndex, static_cast<uint32_t>(arrayBitDepth - 2)))
         numBitsForLowerComponent = 0;
     else
         numBitsForLowerComponent = msbIndex + 1;

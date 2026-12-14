@@ -1,7 +1,7 @@
 #include <pch.h>
 #include <game/rtech/assets/texture.h>
 #include <core/render/dx.h>
-#include <thirdparty/directxtex/DirectXTex.h>
+#include <DirectXTex.h>
 #include <thirdparty/imgui/imgui.h>
 #include <core/render/ui/styles.h>
 

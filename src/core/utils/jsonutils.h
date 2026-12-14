@@ -193,7 +193,7 @@ inline JSONFieldType_e JSON_GetTypeForType()
 template <class T>
 inline bool JSON_HasMemberAndIsOfType(const T& data, typename T::StringRefType member, const JSONFieldType_e type)
 {
-    const T::ConstMemberIterator it = data.FindMember(rapidjson::Value(member));
+    const typename T::ConstMemberIterator it = data.FindMember(rapidjson::Value(member));
 
     if (it != data.MemberEnd())
     {
@@ -210,7 +210,7 @@ inline bool JSON_HasMemberAndIsOfType(const T& data, typename T::StringRefType m
 template <class T>
 inline bool JSON_GetIterator(const T& data, typename T::StringRefType member, typename T::ConstMemberIterator& out)
 {
-    const T::ConstMemberIterator it = data.FindMember(rapidjson::Value(member));
+    const typename T::ConstMemberIterator it = data.FindMember(rapidjson::Value(member));
 
     if (it != data.MemberEnd())
     {
@@ -231,7 +231,7 @@ template <class T>
 inline bool JSON_GetIterator(const T& data, typename T::StringRefType member,
     const JSONFieldType_e type, typename T::ConstMemberIterator& out)
 {
-    const T::ConstMemberIterator it = data.FindMember(rapidjson::Value(member));
+    const typename T::ConstMemberIterator it = data.FindMember(rapidjson::Value(member));
 
     if (it != data.MemberEnd())
     {
@@ -362,6 +362,49 @@ inline V JSON_GetValueOrDefault(const T& data, typename T::StringRefType member,
 //
 //    return (result.ec == std::errc()) && (result.ptr == end);
 //}
+
+template <class V>
+inline bool JSON_StringToNumber(const char* const str, const size_t len, V& num)
+{
+    const char* const end = &str[len];
+    std::from_chars_result result{};
+
+    if constexpr (std::is_integral_v<V> && !std::is_same_v<V, bool>)
+    {
+        int ofs = 0;
+        int base = 10;
+
+        if (len > 1 && str[0] == '0')
+        {
+            if (str[1] == 'x' || str[1] == 'X')
+            {
+                ofs = 2;
+                base = 16;
+            }
+            else if (str[1] == 'b' || str[1] == 'B')
+            {
+                ofs = 2;
+                base = 2;
+            }
+            else
+            {
+                base = 8;
+            }
+        }
+
+        result = std::from_chars(&str[ofs], end, num, base);
+    }
+    else if constexpr (std::is_floating_point_v<V>)
+    {
+        result = std::from_chars(str, end, num, std::chars_format::general);
+    }
+    else
+    {
+        static_assert(std::is_same_v<V, void>, "Cannot classify numeric type; unsupported.");
+    }
+
+    return (result.ec == std::errc()) && (result.ptr == end);
+}
 
 //-----------------------------------------------------------------------------
 // Purpose: parses json number out of provided integer, float or string. string

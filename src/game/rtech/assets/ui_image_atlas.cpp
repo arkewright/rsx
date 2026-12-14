@@ -559,7 +559,7 @@ bool ExportUIImageAtlasAsset(CAsset* const asset, const int setting)
                 assertm(false, "Failed to create export type directory");
                 return false;
             }
-            currentPath.concat(std::format("\\{}.dds", itemPath.filename().string()));
+            currentPath /= std::format("{}.dds", itemPath.filename().string());
 
             printf("Format = %d\n", (int)uiAsset->format);
 
@@ -597,7 +597,7 @@ bool ExportUIImageAtlasAsset(CAsset* const asset, const int setting)
                 assertm(false, "Failed to create export type directory");
                 return false;
             }
-            currentPath.concat(std::format("\\{}.png", itemPath.filename().string()));
+            currentPath /= std::format("{}.png", itemPath.filename().string());
 
             std::unique_ptr<CTexture> sliceData = std::make_unique<CTexture>(nullptr, 0u, it->width, it->height, (IsSRGB(uiAsset->format) ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM), 1u, 1u);
             sliceData->CopySourceTextureSlice(uiAsset->convertedTxtr.get(), static_cast<size_t>(it->posX), static_cast<size_t>(it->posY), it->width, it->height, 0u, 0u);

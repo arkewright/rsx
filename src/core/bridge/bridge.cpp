@@ -7,7 +7,6 @@
 #include <core/filehandling/export.h>
 
 #if HAS_BRIDGE
-#pragma comment(lib, "WS2_32.lib")
 
 static void Bridge_ProcessPacket(SOCKET serverSock, const sockaddr& to, const char* buffer, int len)
 {
@@ -209,53 +208,52 @@ static void Bridge_ProcessPacket(SOCKET serverSock, const sockaddr& to, const ch
     }
 
     // Only use the packet helper if the request wants some sort of response
-    if (sendResponse && sendto(serverSock, helper.Finish(), static_cast<int>(helper.GetSize()), 0, &to, sizeof(sockaddr)) == -1)
+    if (sendResponse && sendto(serverSock, helper.Finish(), helper.GetSize(), 0, &to, sizeof(sockaddr)) == -1)
     {
-        Log("BRIDGE: Failed to send %s response. Error: %u\n", s_bpTypeNames.contains(base->GetType()) ? s_bpTypeNames.at(base->GetType()) : "unsupported type", WSAGetLastError());
+        Log("BRIDGE: Failed to send %s response. Error: %d\n", s_bpTypeNames.contains(base->GetType()) ? s_bpTypeNames.at(base->GetType()) : "unsupported type", errno);
         return;
     }
 }
 
 void Bridge_SetupSocketThread()
 {
-    WSADATA wsaData;
-    if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0)
-        return;
-
-    const SOCKET serverSocket = g_bridgeData.SetSVSocket(socket(AF_INET, SOCK_DGRAM, 0));
+    const SOCKET serverSocket = g_bridgeData.SetSVSocket(::socket(AF_INET, SOCK_DGRAM, 0));
 
     if (serverSocket == -1)
     {
-        Log("BRIDGE: Failed to create the socket. Error: %x\n", WSAGetLastError());
+        Log("BRIDGE: Failed to create the socket. Error: %d\n", errno);
         return;
     }
 
-    const short port = g_rsxSettings.bridgePort;
+    const uint16_t port = g_rsxSettings.bridgePort;
 
-    sockaddr_in serverAddr
-    {
-        .sin_family = AF_INET,
-        .sin_port = htons(port),
-        .sin_addr = INADDR_ANY
-    };
+    sockaddr_in serverAddr{};
+    serverAddr.sin_family = AF_INET;
+    serverAddr.sin_port = htons(port);
+    serverAddr.sin_addr.s_addr = htonl(INADDR_ANY);
 
-    if (bind(serverSocket, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) != 0)
+    if (::bind(serverSocket, reinterpret_cast<struct sockaddr*>(&serverAddr), sizeof(serverAddr)) != 0)
     {
-        Log("BRIDGE: Failed to bind the socket address. Error: %x\n", WSAGetLastError());
+        Log("BRIDGE: Failed to bind the socket address. Error: %d\n", errno);
+        ::close(serverSocket);
         return;
     }
 
     Log("BRIDGE: Listening on port %u\n", port);
 
     sockaddr clientAddr = {};
-    int clientAddrLen = sizeof(clientAddr);
+    socklen_t clientAddrLen = sizeof(clientAddr);
 
     char buffer[1024] = { 0 };
 
-    while (int res = recvfrom(serverSocket, buffer, sizeof(buffer), 0, &clientAddr, &clientAddrLen))
+    for (;;)
     {
-        if (res != -1)
-            Bridge_ProcessPacket(serverSocket, clientAddr, buffer, res);
+        clientAddrLen = sizeof(clientAddr);
+        ssize_t const res = ::recvfrom(serverSocket, buffer, sizeof(buffer), 0, &clientAddr, &clientAddrLen);
+        if (res > 0)
+            Bridge_ProcessPacket(serverSocket, clientAddr, buffer, static_cast<int>(res));
+        else if (res == 0)
+            break;
     }
 }
 #endif

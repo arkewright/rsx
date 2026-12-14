@@ -16,33 +16,7 @@ struct BinkFileHeader_t
 };
 static_assert(sizeof(BinkFileHeader_t) == 24);
 
-// From UnrealEngine: BinkAudioDecoder/SDK/BinkAudio/Include/binka_ue_decode.h
-// 
-// For the given rate and channels, this is the memory required for the decoder
-// structure. Max 2 channels. Rates above 48000 are pretty useless as high freqs
-// are crushed.
-typedef uint32_t    DecodeMemoryFnType(uint32_t rate, uint32_t chans);
-
-// Initialize the decoder, returns 0 on invalid parameters. Unreal should always be encoding bink_audio_2
-typedef uint32_t    DecodeOpenFnType(void* BinkAudioDecoderMemory, uint32_t rate, uint32_t chans, bool interleave_output, bool is_bink_audio_2);
-
-// Decode a single block. InputBuffer is updated with the amount of compressed data consumed for the block.
-// Output is 16 bit pcm, interleaved if OpenFn() specified interleave_output.
-typedef uint32_t    DecodeFnType(void* BinkAudioDecoderMemory, uint8_t* OutputBuffer, uint32_t OutputBufferLen, uint8_t const** InputBuffer, uint8_t const* InputBufferEnd);
-
-// Call this when seeking/looping, this clears the overlap buffers.
-typedef void        DecodeResetStartFrameFnType(void* BinkAudioDecoderMemory);
-
-typedef struct UEBinkAudioDecodeInterface
-{
-	DecodeMemoryFnType* MemoryFn;
-	DecodeOpenFnType* OpenFn;
-	DecodeFnType* DecodeFn;
-	DecodeResetStartFrameFnType* ResetStartFn;
-} UEBinkAudioDecodeInterface;
-
-// From linked BinkA UE decoder lib
-extern UEBinkAudioDecodeInterface* __fastcall UnrealBinkAudioDecodeInterface();
+#include <binka_ue_decode.h>
 
 bool ASI_stream_parse_metadata_bink(const char* dataBuffer, size_t dataBufferLen, uint16_t* outChannels, uint32_t* outSampleRate, uint32_t* outSampleCount, int* outDecoderInfo, uint32_t* outMemNeededToOpen)
 {

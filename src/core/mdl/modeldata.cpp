@@ -3748,7 +3748,7 @@ void CalculateBonesInverseBindMatrix(CDXDrawData* const drawData)
 		XMVECTOR determinant;
 		drawData->boneInverseBindMatrices[i] = XMMatrixInverse(&determinant, tempBoneMatrices[i]);
 
-		assert(determinant.m128_f32[0] != 0 && determinant.m128_f32[1] != 0 && determinant.m128_f32[2] != 0);
+		assert(XMVectorGetX(determinant) != 0.0f && XMVectorGetY(determinant) != 0.0f && XMVectorGetZ(determinant) != 0.0f);
 
 		i++;
 	}

@@ -1,120 +1,62 @@
 #include <pch.h>
 #include <core/splash.h>
-#include <core/window.h>
 
-#include <resource.h>
-
-#if defined(SPLASHSCREEN)
-LRESULT CALLBACK WndProcSplash(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
-{
-    static HBITMAP bitMap = nullptr;
-    switch (message)
-    {
-    case WM_CREATE:
-    {
-        bitMap = reinterpret_cast<HBITMAP>(LoadImage(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDB_BITMAP1), IMAGE_BITMAP, 0, 0, LR_DEFAULTCOLOR));
-        assert(bitMap);
-        return 0;
-    }
-    case WM_DESTROY:
-    {
-        if (bitMap)
-        {
-            DeleteObject(bitMap);
-            bitMap = nullptr;
-        }
-        PostQuitMessage(0);
-        return 0;
-    }
-    case WM_CUSTOM_DESTROY: // work around to properly terminate window from another thread
-    {
-        DestroyWindow(hWnd);
-        break;
-    }
-    case WM_PAINT:
-    {
-        PAINTSTRUCT ps;
-        const HDC hdc = BeginPaint(hWnd, &ps);
-        assert(hdc);
-
-        if (bitMap)
-        {
-            // draw the loaded bitmap image
-            const HDC hdcMem = CreateCompatibleDC(hdc);
-            if (hdcMem)
-            {
-                const HBITMAP hbmOld = reinterpret_cast<HBITMAP>(SelectObject(hdcMem, bitMap));
-
-                // get the res of the bitmap
-                BITMAP bm;
-                GetObject(bitMap, sizeof(bm), &bm);
-
-                RECT clientRect;
-                GetClientRect(hWnd, &clientRect);
-
-                // stretch image to window size
-                SetStretchBltMode(hdc, HALFTONE);
-                StretchBlt(hdc, 0, 0, clientRect.right - clientRect.left, clientRect.bottom - clientRect.top, hdcMem, 0, 0, bm.bmWidth, bm.bmHeight, SRCCOPY);
-
-                SelectObject(hdcMem, hbmOld);
-                DeleteDC(hdcMem);
-            }
-        }
-
-        EndPaint(hWnd, &ps);
-        return 0;
-    }
-    }
-
-    return DefWindowProcW(hWnd, message, wParam, lParam);
-}
+#if defined(SPLASHSCREEN) && !defined(BUILD_NOGUI)
+#include <SDL3/SDL.h>
 
 void DrawSplashScreen()
 {
-    WNDCLASSEXW windowClass = {};
-    windowClass.cbSize = sizeof(WNDCLASSEXW);
-    windowClass.style = CS_CLASSDC;
-    windowClass.lpfnWndProc = WndProcSplash;
-    windowClass.cbClsExtra = 0;
-    windowClass.cbWndExtra = 0;
-    windowClass.hInstance = GetModuleHandle(nullptr);
-    windowClass.hIcon = LoadIcon(windowClass.hInstance, MAKEINTRESOURCE(IDI_ICON1));
-    windowClass.hCursor = nullptr;
-    windowClass.hbrBackground = nullptr;
-    windowClass.lpszMenuName = nullptr;
-    windowClass.lpszClassName = L"reSource Xtractor Loading...";
-    windowClass.hIconSm = nullptr;
+    if (not SDL_Init(SDL_INIT_VIDEO))
+        return;
 
-    constexpr POINT windowSize = { 706, 427 };
-    const POINT windowPos = GetCenterOfNearestScreen(windowSize);
+    SDL_Window *splash = SDL_CreateWindow("reSource Xtractor Loading...", 706, 427, SDL_WINDOW_BORDERLESS);
+    if (splash == nullptr)
+        return;
 
-    RegisterClassExW(&windowClass);
-    const HWND windowHandle = CreateWindowW(windowClass.lpszClassName, L"reSource Xtractor Loading...", WS_POPUP, windowPos.x, windowPos.y, windowSize.x, windowSize.y, nullptr, nullptr, windowClass.hInstance, nullptr);
-    assert(windowHandle);
+    SDL_SetWindowPosition(splash, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+    SDL_Renderer *renderer = SDL_CreateRenderer(splash, nullptr);
+    SDL_Texture *tex = nullptr;
 
-    ShowWindow(windowHandle, SW_NORMAL);
+    std::error_code ec;
+    std::filesystem::path bmpPath{"resources/splashimage.bmp"};
+    if (not std::filesystem::exists(bmpPath, ec))
+        bmpPath = "src/resources/splashimage.bmp";
 
-    CThread([windowHandle]
-        {
-            Sleep(2000);
-            PostMessageA(windowHandle, WM_CUSTOM_DESTROY, 0, 0);
-        }).detach();
-
-    MSG msg = {};
-    while (msg.message != WM_QUIT)
+    if (renderer != nullptr and std::filesystem::exists(bmpPath, ec))
     {
-        while (PeekMessage(&msg, 0, 0, 0, PM_REMOVE))
+        if (SDL_Surface *surf = SDL_LoadBMP(bmpPath.string().c_str()))
         {
-            TranslateMessage(&msg);
-            DispatchMessage(&msg);
-
-            if (msg.message == WM_QUIT)
-                break;
+            tex = SDL_CreateTextureFromSurface(renderer, surf);
+            SDL_DestroySurface(surf);
         }
-
-        Sleep(100);
     }
 
-    UnregisterClassW(windowClass.lpszClassName, windowClass.hInstance);
+    auto const deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(2000);
+    while (std::chrono::steady_clock::now() < deadline)
+    {
+        SDL_Event ev{};
+        while (SDL_PollEvent(&ev))
+        {
+            if (ev.type == SDL_EVENT_QUIT)
+                break;
+        }
+        if (renderer != nullptr)
+        {
+            SDL_SetRenderDrawColor(renderer, 18, 18, 28, 255);
+            SDL_RenderClear(renderer);
+            if (tex != nullptr)
+                SDL_RenderTexture(renderer, tex, nullptr, nullptr);
+            SDL_RenderPresent(renderer);
+        }
+        SDL_Delay(16);
+    }
+
+    if (tex != nullptr)
+        SDL_DestroyTexture(tex);
+    if (renderer != nullptr)
+        SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(splash);
 }
-#endif // #if defined(SPLASHSCREEN)
+#elif defined(SPLASHSCREEN)
+void DrawSplashScreen() {}
+#endif

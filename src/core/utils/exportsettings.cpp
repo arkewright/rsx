@@ -46,7 +46,7 @@ void RSXSettings_t::SetFromCLI(const CCommandLine* cli)
 
 	this->exportRigSequences = cli->HasParam("-exportrigsequences");
 	this->exportModelSkin = false; // todo: maybe make an option to replace this for exporting all skins, since skins cant be picked on CLI
-	this->exportModelMatsTruncated = cli->HasParam("-truncatemodelmats");
+	this->exportModelMatsTruncated = cli->HasParam("-truncatemodelmats") || cli->HasParam("-truncatedmodelmats");
 	this->exportQCIFiles = cli->HasParam("-useqci");
 
 	// i'm not too happy with this being "--exportdir", so this may change at some point

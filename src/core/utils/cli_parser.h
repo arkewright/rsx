@@ -51,7 +51,7 @@ public:
 
 	const char* const GetParamValue(const uint32_t idx) const
 	{
-		if (idx < 0 || idx >= argc)
+		if (idx >= argc)
 		{
 			assertm(false, "range check failure");
 			return nullptr;

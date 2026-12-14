@@ -127,20 +127,20 @@ void CGlobalAssetData::ProcessAssetsPostLoad()
         parallelTask.execute();
         parallelTask.wait();
         g_pImGuiHandler->FinishProgressBarEvent(processingAssetsEvent);
+    }
 
-        this->m_donePostLoad = true; // Record that we've finished post-load so that ODL paks can handle their own post-loading later on
+    this->m_donePostLoad = true; // Record that we've finished post-load so that ODL paks can handle their own post-loading later on
 
-        auto& postLoadFinishCallbacks = g_assetData.m_postLoadFinishCallbacks;
-        std::unordered_map<void(*)(), bool>::iterator it = postLoadFinishCallbacks.begin();
-        while (it != postLoadFinishCallbacks.end())
-        {
-            it->first();
+    auto& postLoadFinishCallbacks = g_assetData.m_postLoadFinishCallbacks;
+    std::unordered_map<void(*)(), bool>::iterator it = postLoadFinishCallbacks.begin();
+    while (it != postLoadFinishCallbacks.end())
+    {
+        it->first();
 
-            // If the callback is marked as single use, erase it after call
-            if (it->second)
-                it = postLoadFinishCallbacks.erase(it);
-            else it++;
-        }
+        // If the callback is marked as single use, erase it after call
+        if (it->second)
+            it = postLoadFinishCallbacks.erase(it);
+        else it++;
     }
 }
 
@@ -159,7 +159,8 @@ void CGlobalAssetData::Log_Info(const CAssetContainer* const container, const ch
     LogMessages_Append(ContainerMessage_t::MessageType_e::MSG_INFO, sourceName, msg);
 
 #ifndef BUILD_NOGUI
-    ImGui::InsertNotification({ ImGuiToastType::Info, 3000, "%s", msg.c_str() });
+    if (!g_pImGuiHandler->NoImGui())
+        ImGui::InsertNotification({ ImGuiToastType::Info, 3000, "%s", msg.c_str() });
 #endif
 }
 
@@ -181,7 +182,8 @@ void CGlobalAssetData::Log_Warning(const CAssetContainer* const container, const
     LogMessages_Append(ContainerMessage_t::MessageType_e::MSG_WARNING, sourceName, msg);
 
 #ifndef BUILD_NOGUI
-    ImGui::InsertNotification({ ImGuiToastType::Warning, 5000, "%s", msg.c_str() });
+    if (!g_pImGuiHandler->NoImGui())
+        ImGui::InsertNotification({ ImGuiToastType::Warning, 5000, "%s", msg.c_str() });
 #endif
 }
 
@@ -202,15 +204,16 @@ void CGlobalAssetData::Log_Error(const CAssetContainer* const container, const c
     LogMessages_Append(ContainerMessage_t::MessageType_e::MSG_ERROR, sourceName, msg);
 
 #ifndef BUILD_NOGUI
-    ImGui::InsertNotification({ ImGuiToastType::Error, 5000, "%s", msg.c_str() });
+    if (!g_pImGuiHandler->NoImGui())
+        ImGui::InsertNotification({ ImGuiToastType::Error, 5000, "%s", msg.c_str() });
 #endif
 }
 
 void CGlobalAssetData::LogMessages_Append(ContainerMessage_t::MessageType_e type, const std::string& sourceName, const std::string& msg)
 {
     const time_t t = std::time(nullptr);
-    tm tm;
-    if (localtime_s(&tm, &t))
+    tm tm{};
+    if (::localtime_r(&t, &tm) == nullptr)
     {
         assertm(0, "failed to get time");
         return;

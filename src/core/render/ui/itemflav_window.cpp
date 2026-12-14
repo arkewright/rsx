@@ -52,7 +52,7 @@ static void IFW_CacheIconNames(SettingsAsset* settings, std::vector<std::string>
     for (auto& it : argNames)
     {
         if (settings->GetSettingValue(it.c_str(), &value) && value->getValue<const char*>()[0] != '\0')
-            g_cacheDBManager.Add("ui_image\\" + std::string(value->getValue<const char*>()) + ".rpak");
+            g_cacheDBManager.Add("ui_image/" + std::string(value->getValue<const char*>()) + ".rpak");
     }
 }
 
@@ -348,12 +348,12 @@ static void ItemflavWindow_RefreshData(CUIState* uiState)
 {
     CUI_ItemflavWindowData* const flavData = &uiState->itemflavData;
 
-    uiState->itemFlavorListAsset = g_assetData.FindAsset("settings\\base_itemflavors.rpak");
+    uiState->itemFlavorListAsset = g_assetData.FindAsset("settings/base_itemflavors.rpak");
 
     // If the list asset has now been found, populate the character list
     if (uiState->itemFlavorListAsset)
     {
-        if (CAsset* localizationAsset = g_assetData.FindAsset("localization\\localization_english.rpak"))
+        if (CAsset* localizationAsset = g_assetData.FindAsset("localization/localization_english.rpak"))
             ItemflavWindow_LocalizationPostLoadCallback(localizationAsset);
 
         CPakAsset* const itemflavListAsset = reinterpret_cast<CPakAsset*>(uiState->itemFlavorListAsset);
