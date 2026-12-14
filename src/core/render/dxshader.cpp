@@ -62,13 +62,13 @@ layout(location = 1) out vec4 v_color;
 layout(location = 2) out vec3 v_normal;
 layout(location = 3) out vec2 v_uv;
 
-vec3 unpackRTechNormal(uint packed)
+vec3 unpackRTechNormal(uint packedNormal)
 {
-    bool signBit = ((packed >> 28u) & 1u) != 0u;
+    bool signBit = ((packedNormal >> 28u) & 1u) != 0u;
     float val1 = signBit ? -255.0 : 255.0;
-    float val2 = float((packed >> 19u) & 0x1FFu) - 256.0;
-    float val3 = float((packed >> 10u) & 0x1FFu) - 256.0;
-    uint idx1 = (packed >> 29u) & 3u;
+    float val2 = float((packedNormal >> 19u) & 0x1FFu) - 256.0;
+    float val3 = float((packedNormal >> 10u) & 0x1FFu) - 256.0;
+    uint idx1 = (packedNormal >> 29u) & 3u;
     uint idx2 = (0x124u >> (2u * idx1 + 2u)) & 3u;
     uint idx3 = (0x124u >> (2u * idx1 + 4u)) & 3u;
     float invLen = inversesqrt((255.0 * 255.0) + (val2 * val2) + (val3 * val3));

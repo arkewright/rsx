@@ -556,22 +556,22 @@ private:
     bool SetActiveMonitor();
     bool SetupSwapchain();
 
-	RSXWindow m_windowHandle;
+	RSXWindow m_windowHandle{nullptr};
 
-	ID3D11Device* m_pDevice;
-	ID3D11DeviceContext* m_pDeviceContext;
-	IDXGISwapChain* m_pSwapChain;
-	ID3D11RenderTargetView* m_pMainView;
-    ID3D11DepthStencilView* m_pDepthStencilView;
-    ID3D11Texture2D* m_pDepthBuffer;
+	ID3D11Device* m_pDevice{nullptr};
+	ID3D11DeviceContext* m_pDeviceContext{nullptr};
+	IDXGISwapChain* m_pSwapChain{nullptr};
+	ID3D11RenderTargetView* m_pMainView{nullptr};
+    ID3D11DepthStencilView* m_pDepthStencilView{nullptr};
+    ID3D11Texture2D* m_pDepthBuffer{nullptr};
 
-    ID3D11DepthStencilState* m_pDepthStencilStateNoDepthTest; // depth disabled
-    ID3D11DepthStencilState* m_pDepthStencilState; // depth enabled
+    ID3D11DepthStencilState* m_pDepthStencilStateNoDepthTest{nullptr}; // depth disabled
+    ID3D11DepthStencilState* m_pDepthStencilState{nullptr}; // depth enabled
 
-    ID3D11RasterizerState* m_pRasterizerState; // main rasterizer state
-    ID3D11RasterizerState* m_pRasterizerStateWF; // main rasterizer state
-    ID3D11SamplerState* m_pSamplerState;
-    ID3D11SamplerState* m_pSamplerCmpState; // sampler comparison state because obviously we need this?
+    ID3D11RasterizerState* m_pRasterizerState{nullptr}; // main rasterizer state
+    ID3D11RasterizerState* m_pRasterizerStateWF{nullptr}; // main rasterizer state
+    ID3D11SamplerState* m_pSamplerState{nullptr};
+    ID3D11SamplerState* m_pSamplerCmpState{nullptr}; // sampler comparison state because obviously we need this?
 
     struct MonitorAdapter_t
     {
@@ -581,43 +581,43 @@ private:
         HMONITOR m_pMonitor;
     };
 
-    IDXGIAdapter1** m_ppAdapters;
-    size_t m_numAdapters;
-    MonitorAdapter_t* m_pMonitors;
-    uint32_t m_numMonitors;
-    uint32_t m_activeMonitor;
+    IDXGIAdapter1** m_ppAdapters{nullptr};
+    size_t m_numAdapters{0};
+    MonitorAdapter_t* m_pMonitors{nullptr};
+    uint32_t m_numMonitors{0};
+    uint32_t m_activeMonitor{0};
 
-    uint16_t renderWidth;
-    uint16_t renderHeight;
+    uint16_t renderWidth{0};
+    uint16_t renderHeight{0};
 
-    XMMATRIX m_projectionMatrix;
+    XMMATRIX m_projectionMatrix{};
 
-    CDXShaderManager* m_pShaderManager;
+    CDXShaderManager* m_pShaderManager{nullptr};
 
-    CDXCamera* m_pCamera;
+    CDXCamera* m_pCamera{nullptr};
 
-    ID3D11Texture2D* m_CubemapTex;
-    ID3D11ShaderResourceView* m_CubemapTexSRV;
+    ID3D11Texture2D* m_CubemapTex{nullptr};
+    ID3D11ShaderResourceView* m_CubemapTexSRV{nullptr};
 
-    ID3D11Texture2D* m_shadowMapTex;
-    ID3D11ShaderResourceView* m_shadowMapTexSRV;
+    ID3D11Texture2D* m_shadowMapTex{nullptr};
+    ID3D11ShaderResourceView* m_shadowMapTexSRV{nullptr};
 
-    ID3D11Texture2D* m_cloudMask;
-    ID3D11ShaderResourceView* m_cloudMaskSRV;
+    ID3D11Texture2D* m_cloudMask{nullptr};
+    ID3D11ShaderResourceView* m_cloudMaskSRV{nullptr};
 
-    ID3D11Texture2D* m_CSMDepthAtlasSampler;
-    ID3D11ShaderResourceView* m_CSMDepthAtlasSamplerSRV;
+    ID3D11Texture2D* m_CSMDepthAtlasSampler{nullptr};
+    ID3D11ShaderResourceView* m_CSMDepthAtlasSamplerSRV{nullptr};
 
-    ID3D11Texture2D* m_staticShadowTexture;
-    ID3D11ShaderResourceView* m_staticShadowTextureSRV;
+    ID3D11Texture2D* m_staticShadowTexture{nullptr};
+    ID3D11ShaderResourceView* m_staticShadowTextureSRV{nullptr};
 
     struct {
-        ID3D11Texture2D* frameBuffer;
-        ID3D11ShaderResourceView* frameBufferSRV;
-        ID3D11RenderTargetView* previewRTV;
-        ID3D11DepthStencilView* previewDSV;
-        ID3D11Texture2D* previewDepthBuffer;
-    } m_previewState;
+        ID3D11Texture2D* frameBuffer{nullptr};
+        ID3D11ShaderResourceView* frameBufferSRV{nullptr};
+        ID3D11RenderTargetView* previewRTV{nullptr};
+        ID3D11DepthStencilView* previewDSV{nullptr};
+        ID3D11Texture2D* previewDepthBuffer{nullptr};
+    } m_previewState{};
 
 
     CDXScene m_Scene;

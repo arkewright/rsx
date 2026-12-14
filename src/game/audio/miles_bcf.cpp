@@ -495,7 +495,7 @@ void ASI_dealloc_bink(void* container)
 	for (int i = 0; i < 4; ++i)
 	{
 		if (decoder->streamDecoders[i])
-			delete[] decoder->streamDecoders[i];
+			delete[] static_cast<char*>(decoder->streamDecoders[i]);
 	}
 }
 

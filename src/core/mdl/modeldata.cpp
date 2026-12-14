@@ -3536,7 +3536,7 @@ bool ExportSeqDescCast(const ModelSeq_t* const seqdesc, std::filesystem::path& e
 
 		cast.ToFile();
 
-		delete[] frameBuffer;
+		delete[] static_cast<uint8_t*>(frameBuffer);
 	}
 
 	return true;

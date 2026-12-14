@@ -73,6 +73,7 @@ target_compile_definitions(rsx_core PUBLIC
 target_compile_options(rsx_core PUBLIC
     -msse4.2
     -fno-strict-aliasing
+    -fwrapv
     -Wall
     -Wextra
     -Werror=return-type
@@ -82,8 +83,8 @@ target_compile_options(rsx_core PUBLIC
 )
 
 if(RSX_ENABLE_SANITIZERS)
-    target_compile_options(rsx_core PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
-    target_link_options(rsx_core PUBLIC -fsanitize=address,undefined)
+    target_compile_options(rsx_core PUBLIC -fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer)
+    target_link_options(rsx_core PUBLIC -fsanitize=address,undefined -fno-sanitize=alignment)
 endif()
 
 target_link_libraries(rsx_core PUBLIC

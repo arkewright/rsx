@@ -106,12 +106,12 @@ const uint32_t UIFontHeader::TextureFromGlyph(int glyph) const
             const uint8_t bitIndex = fixedGlyph & 0x3F;
 
             const int64_t tableIndex = glyphChunks[chunkIndex];
-            const int64_t glyphMask = glyphChunksMask[tableIndex];
+            const uint64_t glyphMask = static_cast<uint64_t>(glyphChunksMask[tableIndex]);
 
-            const int64_t bit = 1ll << bitIndex;
+            const uint64_t bit = 1ull << bitIndex;
 
             if (bit & glyphMask)
-                return glyphChunksIndex[tableIndex] + static_cast<uint32_t>(__popcnt64((bit - 1) & glyphMask));
+                return glyphChunksIndex[tableIndex] + static_cast<uint32_t>(__popcnt64((bit - 1ull) & glyphMask));
         }
 
         if (!glyph)

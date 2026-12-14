@@ -276,18 +276,24 @@ __int64 PakPatch_DecodeData(char* buffer, int arrayBitDepth, char* out_1, char* 
 
     uint32_t v5 = 0;
     uint32_t numRemainingDecodes = arraySize;
-    uint8_t prevLowerVal;
-    for (uint8_t i = (lowerCompMask & buffer[offset]) + 1; numRemainingDecodes > 0; i = (lowerCompMask & buffer[offset]) + 1, v5 = (v5 + 1) << (i - prevLowerVal))
+    uint8_t prevLowerVal = 0;
+    uint8_t i = (lowerCompMask & static_cast<uint8_t>(buffer[offset])) + 1;
+    while (numRemainingDecodes > 0)
     {
         prevLowerVal = i;
-        for (uint32_t j = s_ByteReverseLUT[v5 << (8 - i)]; j < arraySize; j += ((1ull << i)))
+        for (uint32_t j = s_ByteReverseLUT[v5 << (8 - i)]; j < arraySize; j += (1ull << i))
         {
-            out_1[j] = ((unsigned __int8)buffer[offset] >> numBitsForLowerComponent);
+            out_1[j] = (static_cast<uint8_t>(buffer[offset]) >> numBitsForLowerComponent);
             out_2[j] = i;
 
             numRemainingDecodes--;
         }
         offset++;
+        if (numRemainingDecodes > 0)
+        {
+            i = (lowerCompMask & static_cast<uint8_t>(buffer[offset])) + 1;
+            v5 = (v5 + 1) << (i - prevLowerVal);
+        }
     }
 
     return offset;

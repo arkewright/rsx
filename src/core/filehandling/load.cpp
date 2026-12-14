@@ -217,7 +217,7 @@ void OnCLILoadComplete(const CCommandLine* const cli)
     }
     else if (cli->HasParam("-export"))
     {
-        std::vector<CGlobalAssetData::AssetLookup_t>& assets = g_assetData.v_assets;
+        std::vector<CGlobalAssetData::AssetLookup_t> assets = g_assetData.v_assets;
         std::vector<CGlobalAssetData::AssetLookup_t> filteredAssets;
 
         if (FilterAssetsByType_CommandLine(cli, assets, filteredAssets))

@@ -77,7 +77,7 @@ namespace cast
 	CastProperty::~CastProperty()
 	{
 		if (storeType == eCastPropertyStoreType::ALLOC)
-			delete[] alloc;
+			delete[] static_cast<char*>(alloc);
 	}
 
 	// do name related stuff
@@ -435,7 +435,7 @@ namespace cast
 		default:
 		{
 			assertm(false, "invalid frameBuffer type");
-			delete[] frameBuf;
+			delete[] static_cast<uint8_t*>(frameBuf);
 			return nullptr;
 		}
 		}

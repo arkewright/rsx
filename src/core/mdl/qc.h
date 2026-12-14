@@ -122,20 +122,8 @@ namespace qc
 	class QCFile
 	{
 	public:
-		QCFile(const std::filesystem::path& fp, char* const buf, const size_t sz, char* cmdBuf = nullptr) : path(fp), buffer(buf, sz), cmdbuf(cmdBuf)
-		{
-			assertm(VerifyOrder(), "commands out of order");
-
-			commands.reserve(128); // by default allocate for at least 128 commands, on most models this should be enough
-
-			if (!cmdbuf)
-			{
-				cmdbuf = buffer.Writer();
-				buffer.AdvanceWriter(maxCommandLength);
-			}
-
-			path.replace_extension(s_QCFileExtensions[QC_EXT_QC]);
-		};
+		QCFile(const std::filesystem::path& fp, char* const buf, const size_t sz, char* cmdBuf = nullptr);
+		~QCFile();
 
 		const void* const WriteData(const void* data, const size_t dataSize) { return buffer.WriteBufferData(data, dataSize); };
 		const char* const WriteString(const char* const str) { return buffer.WriteBufferString(str, s_QCMaxPath); }
@@ -146,14 +134,11 @@ namespace qc
 			return out;
 		}
 
-		inline void AddCommand(Command_t& cmd)
-		{
-			commands.emplace_back(cmd);
-		}
+		inline void AddCommand(Command_t& cmd);
 
-		inline Command_t* const GetCommand(const size_t i) { return &commands.at(i); }
+		inline Command_t* const GetCommand(const size_t i);
 
-		inline const size_t NumCommands() const { return commands.size(); }
+		inline const size_t NumCommands() const;
 
 		// TEMP (every temporary solution is four years away from a permanent one)
 		bool CommandToText(const Command_t* const cmd);
@@ -2189,6 +2174,38 @@ namespace qc
 		inline const bool NewLine() const { return format & QC_FMT_NEWLINE; }
 		inline const bool BracketStyle() const { return format & QC_FMT_ARRAYSTYLE; }
 	};
+
+	inline QCFile::QCFile(const std::filesystem::path& fp, char* const buf, const size_t sz, char* cmdBuf) : buffer(buf, sz), cmdbuf(cmdBuf), path(fp)
+	{
+		assertm(VerifyOrder(), "commands out of order");
+
+		commands.reserve(128);
+
+		if (!cmdbuf)
+		{
+			cmdbuf = buffer.Writer();
+			buffer.AdvanceWriter(maxCommandLength);
+		}
+
+		path.replace_extension(s_QCFileExtensions[QC_EXT_QC]);
+	}
+
+	inline QCFile::~QCFile() = default;
+
+	inline void QCFile::AddCommand(Command_t& cmd)
+	{
+		commands.emplace_back(cmd);
+	}
+
+	inline Command_t* const QCFile::GetCommand(const size_t i)
+	{
+		return &commands.at(i);
+	}
+
+	inline const size_t QCFile::NumCommands() const
+	{
+		return commands.size();
+	}
 
 	inline void CmdParse(QCFile* const file, const CommandList_t cmd, const void* const data, const int count = 1, const bool store = false, const CommandFormat_t fmt = QC_FMT_NONE)
 	{

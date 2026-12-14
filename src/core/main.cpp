@@ -254,7 +254,8 @@ int main(int argc, char* argv[])
         if (!g_dxHandler->SetupDeviceD3D())
         {
             assertm(false, _T("Failed to setup OpenGL RHI."));
-            delete g_dxHandler;
+            ClearLoadState();
+    delete g_dxHandler;
             ShutdownWindow();
             return EXIT_FAILURE;
         }
@@ -332,6 +333,7 @@ int main(int argc, char* argv[])
 #endif
     }
 
+    ClearLoadState();
     delete g_dxHandler;
     g_dxHandler = nullptr;
 

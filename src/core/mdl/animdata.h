@@ -86,8 +86,8 @@ struct ModelIKRule_t
 	}
 	~ModelIKRule_t()
 	{
-		FreeAllocVar(compressedikerror);
-		FreeAllocVar(ikerror);
+		delete[] static_cast<char*>(compressedikerror);
+		delete[] static_cast<char*>(ikerror);
 	}
 
 	ModelIKRule_t& operator=(const ModelIKRule_t&&) = delete;

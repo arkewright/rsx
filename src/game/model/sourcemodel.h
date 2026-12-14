@@ -41,7 +41,8 @@ public:
 
 	~CSourceModelAsset()
 	{
-		FreeAllocArray(m_assetData);
+		delete[] static_cast<char*>(m_assetData);
+		m_assetData = nullptr;
 		FreeAllocVar(m_modelParsed);
 		FreeAllocVar(m_modelLoose);
 

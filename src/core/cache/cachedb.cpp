@@ -83,7 +83,7 @@ bool CCacheDBManager::SaveToFile(const std::string& path)
 
 	const size_t fileSize = sizeof(CacheDBHeader_t) + (numMappings * sizeof(CacheHashMapping_t)) + stringBufSize;
 
-	std::shared_ptr<char> fileBuf(new char[fileSize] {});
+	std::shared_ptr<char> fileBuf(new char[fileSize] {}, std::default_delete<char[]>());
 
 	CacheDBHeader_t* const hdr = reinterpret_cast<CacheDBHeader_t* const>(fileBuf.get());
 	CacheHashMapping_t* mappings = reinterpret_cast<CacheHashMapping_t*>(&hdr[1]);
@@ -169,7 +169,7 @@ bool CCacheDBManager::LoadFromFile(const std::string& path)
 
 	const uint64_t cacheFileSize = cacheFile.size();
 
-	std::shared_ptr<char> fileData(new char[cacheFileSize] {});
+	std::shared_ptr<char> fileData(new char[cacheFileSize] {}, std::default_delete<char[]>());
 	cacheFile.read(const_cast<char*>(fileData.get()), cacheFileSize);
 
 	const CacheDBHeader_t* header = reinterpret_cast<const CacheDBHeader_t*>(fileData.get());
@@ -300,7 +300,7 @@ std::shared_ptr<char> CCacheDBManager::UpgradeLegacyFile_V1(const std::string& p
 	constexpr size_t sizeDifference = newHeaderSize - oldHeaderSize;
 
 	const size_t bufSize = fileBufSize + sizeDifference;
-	std::shared_ptr<char> buf(new char[bufSize] {});
+	std::shared_ptr<char> buf(new char[bufSize] {}, std::default_delete<char[]>());
 
 	CacheDBHeader_t* const newHdr = reinterpret_cast<CacheDBHeader_t* const>(buf.get());
 	const CacheDBHeader_v1_t* const oldHdr = reinterpret_cast<const CacheDBHeader_v1_t* const>(fileBuf.get());

@@ -271,11 +271,11 @@ CURLcode CURLSubmitRequest(CURL* curl, curl_slist*& slist)
 
 CURLINFO CURLRetrieveInfo(CURL* curl)
 {
-    CURLINFO status;
+    long status = 0;
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
     curl_easy_cleanup(curl);
 
-    return status;
+    return static_cast<CURLINFO>(status);
 }
 
 bool CURLHandleError(CURL* curl, const CURLcode res, std::string& outMessage, const bool logError)

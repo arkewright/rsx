@@ -433,16 +433,16 @@ public:
 
 private:
 	std::string m_assetName;
-	AssetVersion_t m_assetVersion;
+	AssetVersion_t m_assetVersion{};
 
-	bool m_exported;
+	bool m_exported{false};
 
-	bool m_postLoadStatus;
+	bool m_postLoadStatus{false};
 
 protected:
-	void* m_assetData;
+	void* m_assetData{nullptr};
 
-	void* m_containerFile;
+	void* m_containerFile{nullptr};
 };
 
 class CAssetContainer

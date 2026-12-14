@@ -334,7 +334,7 @@ bool RTech::DecompressPakFile(RTech::PakDecompressContext_t* context, size_t inL
 						v51 = *(unsigned __int8*)v29;
 						//++dword_14D40B2BC;
 						v52 = 0LL;
-						for (k = 0x101010101010101LL * v51; (unsigned int)v52 < v50; v52 = (unsigned int)(v52 + 8))
+						for (k = static_cast<int64_t>(0x101010101010101ULL * static_cast<uint64_t>(v51)); (unsigned int)v52 < v50; v52 = (unsigned int)(v52 + 8))
 							*(uint64_t*)(v52 + v28) = k;
 					}
 					else
@@ -342,12 +342,13 @@ bool RTech::DecompressPakFile(RTech::PakDecompressContext_t* context, size_t inL
 						//++dword_14D40B2B8;
 						if (v50)
 						{
-							v54 = (char*)v29 - v28;
+							uintptr_t srcPtr = reinterpret_cast<uintptr_t>(v29);
 							v55 = v50;
 							do
 							{
-								*(uint8_t*)v28 = v54[v28];
+								*(uint8_t*)v28 = *(const uint8_t*)srcPtr;
 								++v28;
+								++srcPtr;
 								--v55;
 							} while (v55);
 						}
@@ -762,8 +763,8 @@ int64_t RTech::sub_7FF7FC23B960(int64_t param_buffer, uint32_t unk1)
 	{
 		v15 = *(uint32_t*)(param_buffer + 40);
 		*(uint32_t*)(param_buffer + 44) = v4 - unk1;
-		*(uint32_t*)(param_buffer + 40) = v15 >> unk1;
-		result = v15 & ((1 << unk1) - 1);
+		*(uint32_t*)(param_buffer + 40) = static_cast<uint32_t>(static_cast<uint64_t>(v15) >> unk1);
+		result = static_cast<int64_t>(static_cast<uint64_t>(v15) & ((1ULL << unk1) - 1ULL));
 	}
 	else
 	{
@@ -778,18 +779,18 @@ int64_t RTech::sub_7FF7FC23B960(int64_t param_buffer, uint32_t unk1)
 		*(uint32_t*)(param_buffer + 44) = v4 + 32;
 		if (v4 + 32 >= unk1)
 		{
-			v13 = v11 >> unk1;
+			v13 = static_cast<int>((unk1 >= 64u) ? 0ULL : (v11 >> unk1));
 		}
 		else
 		{
 			v12 = *(uint32_t*)((v9 & v10) + v7);
 			*(uint64_t*)(param_buffer + 149184) = v9 + 4;
-			v11 |= (uint64_t)v12 << v6;
-			v13 = v12 >> (unk1 - v6);
+			v11 |= (uint64_t)v12 << static_cast<uint8_t>(v6);
+			v13 = static_cast<int>(static_cast<uint64_t>(v12) >> (unk1 - static_cast<uint8_t>(v6)));
 			v8 += 32;
 		}
 		*(uint32_t*)(param_buffer + 44) = v8;
-		result = v11 & ((1LL << unk1) - 1);
+		result = static_cast<int64_t>((unk1 >= 64u) ? v11 : (v11 & ((1ULL << unk1) - 1ULL)));
 		*(uint32_t*)(param_buffer + 40) = v13;
 	}
 
@@ -986,50 +987,50 @@ int64_t RTech::sub_7FF7FC23C880(int64_t param_buffer, uint8_t a2, int64_t a3)
 
 __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 {
-	__int64 v2; // rsi
-	unsigned __int64 v3; // rbx
-	uint8_t* v4; // r14
-	unsigned int v5; // er15
-	__int64 v6; // r13
-	__int64 v7; // r9
-	__int64 v8; // r10
-	__int64 v9; // rbp
-	unsigned __int16 v10; // r8
-	unsigned __int64 v11; // r11
-	__int64 v12; // r8
-	__int64 v13; // r9
+	__int64 v2 = 0; // rsi
+	unsigned __int64 v3 = 0; // rbx
+	uint8_t* v4 = nullptr; // r14
+	unsigned int v5 = 0; // er15
+	__int64 v6 = 0; // r13
+	uint64_t v7 = 0; // r9
+	uint64_t v8 = 0; // r10
+	uint64_t v9 = 0; // rbp
+	unsigned __int16 v10 = 0; // r8
+	unsigned __int64 v11 = 0; // r11
+	__int64 v12 = 0; // r8
+	__int64 v13 = 0; // r9
 	__m128i v14; // xmm7
 	__m128i v15; // xmm5
 	__m128i v16; // xmm8
 	__m128i v17; // xmm9
 	__m128i v18; // xmm6
 	__m128i v19; // xmm10
-	__m128i_u* v20; // r11
-	unsigned __int64 v21; // r10
-	__int64 v22; // r8
-	__int64 v23; // r9
-	int v24; // er8
-	unsigned int v25; // er8
-	unsigned __int64 v26; // rax
+	__m128i_u* v20 = nullptr; // r11
+	unsigned __int64 v21 = 0; // r10
+	__int64 v22 = 0; // r8
+	__int64 v23 = 0; // r9
+	int v24 = 0; // er8
+	unsigned int v25 = 0; // er8
+	unsigned __int64 v26 = 0; // rax
 	__m128i v27; // xmm2
 	__m128i v28; // xmm4
-	unsigned int v29; // er9
+	unsigned int v29 = 0; // er9
 	__m128i v30; // xmm0
 	__m128i v31; // xmm1
 	__m128i v32; // xmm3
-	__int64 v33; // rdx
-	__int64 result; // rax
+	__int64 v33 = 0; // rdx
+	__int64 result = 0; // rax
 	__m128i v35; // xmm4
 	__m128i v36; // xmm0
 	__m128i v37; // xmm2
 	__m128i v38; // xmm3
 	__m128i v39; // xmm0
-	unsigned __int64 v40; // r10
-	__int64 v41; // r8
-	__int64 v42; // r9
-	char v43; // r12
-	unsigned int v44; // ebp
-	__m128i_u* v45; // rsi
+	unsigned __int64 v40 = 0; // r10
+	__int64 v41 = 0; // r8
+	__int64 v42 = 0; // r9
+	char v43 = 0; // r12
+	unsigned int v44 = 0; // ebp
+	__m128i_u* v45 = nullptr; // rsi
 	__m128i v46; // xmm4
 	__m128i v47; // xmm5
 	__m128i v48; // xmm1
@@ -1084,9 +1085,9 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 	unsigned __int64 v97; // r10
 	__int64 v98; // r8
 	__int64 v99; // r9
-	char v100; // [rsp+8h] [rbp-F0h]
-	__m128i_u* v101; // [rsp+10h] [rbp-E8h]
-	unsigned __int64 v102; // [rsp+18h] [rbp-E0h]
+	char v100 = 0; // [rsp+8h] [rbp-F0h]
+	__m128i_u* v101 = nullptr; // [rsp+10h] [rbp-E8h]
+	unsigned __int64 v102 = 0; // [rsp+18h] [rbp-E0h]
 
 	__m128i m1 = _mm_set_epi32(0x77106f2, 0x67305f4, 0x57504f6, 0x47703f8);
 	__m128i m2 = _mm_set_epi32(0x788f788f, 0x788f788f, 0x788f788f, 0x788f788f);
@@ -1604,10 +1605,10 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 	__int64 v188; // rdx
 	unsigned __int64 v189; // rax
 	__int64 v190; // r8
-	unsigned int v191; // [rsp+20h] [rbp-F8h]
-	int v192; // [rsp+20h] [rbp-F8h]
-	unsigned __int64 v193; // [rsp+28h] [rbp-F0h]
-	signed __int64 v195; // [rsp+38h] [rbp-E0h] BYREF
+	unsigned int v191 = 0; // [rsp+20h] [rbp-F8h]
+	int v192 = 0; // [rsp+20h] [rbp-F8h]
+	unsigned __int64 v193 = 0; // [rsp+28h] [rbp-F0h]
+	signed __int64 v195 = 0; // [rsp+38h] [rbp-E0h] BYREF
 
 	__m128i m1 = _mm_set_epi32(0x1000100, 0x1000100, 0x1000100, 0x1000100);
 	__m128i m2 = _mm_set_epi32(0x3f003b1, 0x3720333, 0x2f402b5, 0x2760237);
@@ -2290,7 +2291,7 @@ std::unique_ptr<char[]> RTech::DecompressStreamedBuffer(std::unique_ptr<char[]> 
 		RTech::PakDecompressContext_t context = {};
 		const uint64_t decodeSize = RTech::InitPakDecoder(&context, reinterpret_cast<uint8_t*>(buf.get()), PAK_DECODE_MASK, bufSize, 0, 0); // We don't want to skip any data here, hence why no headerSize.
 
-		std::unique_ptr<char[]> outBuf = std::make_unique<char[]>(decodeSize);
+		std::unique_ptr<char[]> outBuf = std::make_unique<char[]>(decodeSize + 16);
 		context.m_outputMask = PAK_DECODE_MASK;
 		context.m_outputBuf = uint64_t(outBuf.get());
 
@@ -2312,7 +2313,7 @@ std::unique_ptr<char[]> RTech::DecompressStreamedBuffer(std::unique_ptr<char[]> 
 		if (v15 < decodeSize)
 			decodeSize = v15;
 
-		std::unique_ptr<char[]> outBuf = std::make_unique<char[]>(decodeSize);
+		std::unique_ptr<char[]> outBuf = std::make_unique<char[]>(decodeSize + 16);
 
 		editDecompState[0x48D4] = decodeSize;
 		editDecompState[0x48DA] = (__int64)outBuf.get(); // output buffer.
