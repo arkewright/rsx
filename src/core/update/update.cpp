@@ -14,7 +14,7 @@ bool SendRequest(const std::string& finalUrl, const char* request,
 {
     CURLParams params;
 
-    params.writeFunction = CURLWriteStringCallback;
+    params.writeFunction = reinterpret_cast<void*>(&CURLWriteStringCallback);
     params.timeout = 2;
     params.verifyPeer = false;
     params.verbose = false;

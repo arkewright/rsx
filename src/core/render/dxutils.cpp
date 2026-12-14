@@ -137,7 +137,7 @@ CPreviewDrawData::~CPreviewDrawData()
     FreeDrawData();
 }
 
-inline void CPreviewDrawData::FreeDrawData()
+void CPreviewDrawData::FreeDrawData()
 {
     FreeAllocVar(drawData);
     drawData = nullptr;

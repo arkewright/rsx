@@ -1,7 +1,7 @@
 #include <pch.h>
 
 #include <core/utils/ramen.h>
-#include <thirdparty/oodle/oodle2.h>
+#include <oodle2.h>
 #include <game/rtech/utils/utils.h>
 
 #include <thirdparty/imgui/misc/imgui_utility.h>
@@ -12,7 +12,7 @@ const size_t CRamen::addIdx(const size_t index, char* const buf, const size_t bu
 {
 	if (index > noodleSize)
 	{
-		Log(__FUNCTION__ " tried to add chunk non sequentially, not supported so an invalid index is returned...\n");
+		Log("%s tried to add chunk non sequentially, not supported so an invalid index is returned...\n", __func__);
 		return invalidNoodleIdx;
 	}
 

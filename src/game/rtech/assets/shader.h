@@ -365,7 +365,7 @@ struct RDEFBlobHeader
     uint32_t BoundResourceOffset;
     uint8_t  VersionMinor;
     uint8_t  VersionMajor;
-    ShaderType ShaderType;
+    ::ShaderType ShaderType;
     uint32_t CompilerFlags;
     uint32_t CreatorOffset; // name of compiler?
     uint32_t ID; // 'RD11'

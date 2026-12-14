@@ -20,13 +20,37 @@
 #include <wsl/winadapter.h>
 #include <DirectXMath.h>
 
-// Legacy MSVC / IDA fixed-width aliases
-using __int8 = std::int8_t;
-using __int16 = std::int16_t;
-using __int32 = std::int32_t;
-using __int64 = std::int64_t;
+struct SDL_Window;
+using RSXWindow = SDL_Window *;
+
+// Legacy MSVC / IDA fixed-width keywords (macros so `unsigned __int64` / `unsigned __int8` parse validly)
+#ifndef __int8
+#define __int8 char
+#endif
+#ifndef __int16
+#define __int16 short
+#endif
+#ifndef __int32
+#define __int32 int
+#endif
+#ifndef __int64
+#define __int64 long
+#endif
+static_assert(sizeof(__int64) == 8);
 using _WORD = std::uint16_t;
 using errno_t = int;
+
+#ifndef _MAX_PATH
+#define _MAX_PATH MAX_PATH
+#endif
+
+#ifndef MAKEFOURCC
+#define MAKEFOURCC(ch0, ch1, ch2, ch3) \
+    (static_cast<std::uint32_t>(static_cast<std::uint8_t>(ch0)) | \
+     (static_cast<std::uint32_t>(static_cast<std::uint8_t>(ch1)) << 8u) | \
+     (static_cast<std::uint32_t>(static_cast<std::uint8_t>(ch2)) << 16u) | \
+     (static_cast<std::uint32_t>(static_cast<std::uint8_t>(ch3)) << 24u))
+#endif
 
 // Calling conventions and inline/alignment attributes
 #ifndef __fastcall
@@ -261,6 +285,20 @@ inline std::uint8_t _BitScanReverse64(std::uint32_t *index, std::uint64_t mask) 
 inline std::uint32_t __popcnt(std::uint32_t value) noexcept
 {
     return static_cast<std::uint32_t>(std::popcount(value));
+}
+
+inline std::uint64_t __popcnt64(std::uint64_t value) noexcept
+{
+    return static_cast<std::uint64_t>(std::popcount(value));
+}
+
+inline std::uint8_t _bittestandset64(std::int64_t *base, std::int64_t bit) noexcept
+{
+    std::uint64_t const mask = 1ULL << (static_cast<std::uint64_t>(bit) & 63u);
+    auto *u = reinterpret_cast<std::uint64_t *>(base);
+    std::uint8_t const prev = ((*u & mask) != 0u) ? 1u : 0u;
+    *u |= mask;
+    return prev;
 }
 
 inline std::uint16_t _byteswap_ushort(std::uint16_t val) noexcept

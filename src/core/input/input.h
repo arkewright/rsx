@@ -66,7 +66,7 @@ public:
 	CInput() : mousedx(0), mousedy(0), keyboardCaptured(true), mouseCaptured(false), applyMouseInput(false), keyStates(), mouseStates() {}
 
 	void ProcessSDLEvent(SDL_Event const& ev);
-	void Init(HWND hwnd);
+	void Init(RSXWindow hwnd);
 	void Frame(float dt);
 
 	void OnKeyStateChanged(KeyCode_t key, bool state);
@@ -109,7 +109,7 @@ public:
 	bool applyMouseInput;
 
 private:
-	HWND windowHandle{nullptr};
+	RSXWindow windowHandle{nullptr};
 	std::map<KeyCode_t, bool> keyStates;
 	std::map<MouseButton_t, bool> mouseStates;
 };

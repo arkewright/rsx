@@ -157,7 +157,7 @@ void RunWindowMsgLoop()
 {
 #if !defined(BUILD_NOGUI)
     bool quit = false;
-    HWND const mainWnd = g_dxHandler->GetWindowHandle();
+    RSXWindow const mainWnd = g_dxHandler->GetWindowHandle();
     SDL_WindowID const mainWindowId = mainWnd ? SDL_GetWindowID(mainWnd) : 0u;
     std::vector<std::string> droppedFiles;
 
@@ -243,7 +243,7 @@ int main(int argc, char* argv[])
         DrawSplashScreen();
 #endif
 
-        const HWND windowHandle = SetupWindow();
+        const RSXWindow windowHandle = SetupWindow();
         if (windowHandle == nullptr)
         {
             Log("** Failed to initialize SDL3/OpenGL 4.5 window.\n");

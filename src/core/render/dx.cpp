@@ -784,7 +784,7 @@ void CDXParentHandler::HandleResize(const uint16_t x, const uint16_t y)
     CreateMainView(x, y);
 }
 
-bool CDXParentHandler::HandleWindowChange(HWND hWnd)
+bool CDXParentHandler::HandleWindowChange(RSXWindow hWnd)
 {
     UNUSED(hWnd);
     return true;

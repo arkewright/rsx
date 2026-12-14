@@ -737,7 +737,7 @@ __int64 RTech::sub_7FF7FC23C680(__int64 a1, unsigned __int64* a2, unsigned __int
 		_BitScanReverse(reinterpret_cast<uint32_t*>(&v27), 0x100u); // meme cast
 		memset(a5, (char)v27, 0x100ULL);
 	}
-	return v22 + 8 * ((uint32_t)v21 - (uint32_t)a2) - v9;
+	return v22 + 8 * (static_cast<uint32_t>(reinterpret_cast<uintptr_t>(v21)) - static_cast<uint32_t>(reinterpret_cast<uintptr_t>(a2))) - v9;
 }
 
 int64_t RTech::sub_7FF7FC23B960(int64_t param_buffer, uint32_t unk1)
@@ -1144,14 +1144,14 @@ __int64 RTech::sub_7FF7FC23CD20(unsigned __int8* param_buffer, unsigned int a2)
 				v25 = v2 & v24;
 				*((uint64_t*)param_buffer + 1) = v21;
 				LODWORD(v2) = v2 + 1;
-				*v4++ = (uint8_t)v20;
+				*v4++ = static_cast<uint8_t>(reinterpret_cast<uintptr_t>(v20));
 				v25 *= 16;
 				v26 = 34 * (v25 | ((unsigned __int64)(unsigned int)v3 >> 4));
 				v27 = _mm_loadu_si128((const __m128i*) & param_buffer[v26 + 1160]);
 				v28 = _mm_loadu_si128((const __m128i*) & param_buffer[v26 + 1176]);
-				v29 = v3 & 0xF | (16 * (v25 | ((unsigned int)v20 >> 4)));
-				LODWORD(v3) = (uint32_t)v20;
-				v30 = _mm_cvtsi32_si128((unsigned int)v20 >> 4);
+				v29 = v3 & 0xF | (16 * (v25 | (static_cast<uint32_t>(reinterpret_cast<uintptr_t>(v20)) >> 4)));
+				LODWORD(v3) = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(v20));
+				v30 = _mm_cvtsi32_si128(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(v20)) >> 4);
 				v31 = _mm_shuffle_epi32(_mm_unpacklo_epi16(v30, v30), 0);
 				v32 = _mm_add_epi16(
 					_mm_srai_epi16(
@@ -1792,7 +1792,7 @@ bool RTech::DecompressSnowflake(int64_t param_buffer, uint64_t data_size, uint64
 					v45 = *(unsigned __int16*)(param_buffer + 2 * v195 + 84);
 					v46 = (v39 & 0x3FFF)
 						+ (v39 >> 14)
-						* (*(unsigned __int16*)(param_buffer + 2LL * (unsigned int)(9 - v43) + 84) - static_cast<uint32_t>(reinterpret_cast<uintptr_t>(v45)))
+						* (*(unsigned __int16*)(param_buffer + 2LL * (unsigned int)(9 - v43) + 84) - static_cast<uint32_t>(v45))
 						- v45;
 					if (v46 < 0x100000000LL)
 					{

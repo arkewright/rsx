@@ -338,9 +338,10 @@ namespace rmax
 				tracks = anim.tracks;
 				trackData = anim.trackData;
 
-				tracks = nullptr;
-				trackData = nullptr;
+				anim.tracks = nullptr;
+				anim.trackData = nullptr;
 			}
+			return *this;
 		}
 
 		const uint16_t GetFlags() const { return flags; };

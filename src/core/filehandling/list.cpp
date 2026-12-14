@@ -71,7 +71,7 @@ void ExportDependenciesToFileStream_AdjList(std::vector<CGlobalAssetData::AssetL
     }
 }
 
-void HandleListExportPakAssets(const HWND handle, std::vector<CGlobalAssetData::AssetLookup_t>* assets)
+void HandleListExportPakAssets(const RSXWindow handle, std::vector<CGlobalAssetData::AssetLookup_t>* assets)
 {
     std::vector<std::string> assetNames(assets->size());
     size_t i = 0;
@@ -89,7 +89,7 @@ namespace
 #if !defined(BUILD_NOGUI)
 struct SaveDialogContext
 {
-    HWND window{nullptr};
+    RSXWindow window{nullptr};
     std::promise<std::pair<bool, std::string>> promise;
 };
 
@@ -148,7 +148,7 @@ std::string RunZenitySaveFallback()
 #endif
 } // namespace
 
-void HandleListExport(const HWND handle, const std::vector<std::string>& listElements)
+void HandleListExport(const RSXWindow handle, const std::vector<std::string>& listElements)
 {
     std::string listPath;
     if (char const *mockSavePath = std::getenv("RSX_SAVE_DIALOG_PATH"); mockSavePath and mockSavePath[0] != '\0')

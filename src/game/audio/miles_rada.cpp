@@ -235,13 +235,13 @@ MilesASIDecoder_t* GetRadAudioDecoder()
 
 	radAudio->unk0 = 1;
 	radAudio->decoderType = MILES_DECODER_RADA;
-	radAudio->ASI_stream_parse_metadata = ASI_stream_parse_metadata;
-	radAudio->ASI_open_stream = ASI_open_stream;
-	radAudio->ASI_notify_seek = ASI_notify_seek;
-	radAudio->ASI_stream_seek_to_frame = ASI_stream_seek_to_frame;
-	radAudio->ASI_stream_seek_direct = ASI_stream_direct_seek;
-	radAudio->ASI_decode_block = ASI_decode_block;
-	radAudio->ASI_get_block_size = ASI_get_block_size;
+	radAudio->ASI_stream_parse_metadata = reinterpret_cast<void*>(&ASI_stream_parse_metadata);
+	radAudio->ASI_open_stream = reinterpret_cast<void*>(&ASI_open_stream);
+	radAudio->ASI_notify_seek = reinterpret_cast<void*>(&ASI_notify_seek);
+	radAudio->ASI_stream_seek_to_frame = reinterpret_cast<void*>(&ASI_stream_seek_to_frame);
+	radAudio->ASI_stream_seek_direct = reinterpret_cast<void*>(&ASI_stream_direct_seek);
+	radAudio->ASI_decode_block = reinterpret_cast<void*>(&ASI_decode_block);
+	radAudio->ASI_get_block_size = reinterpret_cast<void*>(&ASI_get_block_size);
 
 	return radAudio;
 }

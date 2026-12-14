@@ -52,7 +52,7 @@ public:
     uint32_t activeMonitor;
     uint8_t activeLODLevel;
 
-    inline void FreeDrawData();
+    void FreeDrawData();
     bool CheckForMonitorChange();
 
     inline void UpdateAssetInfo(CDXDrawData* const assetDrawData, const uint64_t assetGUID, const uint8_t assetLOD)

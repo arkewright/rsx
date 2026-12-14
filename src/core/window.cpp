@@ -88,12 +88,12 @@ const POINT GetCenterOfNearestScreen(const POINT& windowSize)
     return POINT{0, 0};
 }
 
-const HMONITOR GetNearestMonitorFromWindowHandle(const HWND)
+const HMONITOR GetNearestMonitorFromWindowHandle(const RSXWindow)
 {
     return reinterpret_cast<HMONITOR>(static_cast<std::uintptr_t>(1u));
 }
 
-const HWND SetupWindow()
+const RSXWindow SetupWindow()
 {
 #if !defined(BUILD_NOGUI)
     if (not SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS))

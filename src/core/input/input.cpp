@@ -83,7 +83,7 @@ void CInput::ProcessSDLEvent(SDL_Event const& ev)
 #endif
 }
 
-void CInput::Init(HWND hwnd)
+void CInput::Init(RSXWindow hwnd)
 {
 	windowHandle = hwnd;
 }

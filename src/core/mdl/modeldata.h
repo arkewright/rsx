@@ -508,19 +508,14 @@ struct ModelBone_t
 
 	int contents; // See BSPFlags.h for the contents flags
 
-	const Vector pos;
-	const Quaternion quat;
-	const RadianEuler rot;
-	const Vector scale;
+	Vector pos{};
+	Quaternion quat{};
+	RadianEuler rot{};
+	Vector scale{};
 
-	const matrix3x4_t* poseToBone; // use a pointer for this type since it's very large
+	const matrix3x4_t* poseToBone{}; // use a pointer for this type since it's very large
 
-	ModelBone_t& operator=(const ModelBone_t& bone)
-	{
-		memcpy_s(this, sizeof(ModelBone_t), &bone, sizeof(ModelBone_t));
-
-		return *this;
-	}
+	ModelBone_t& operator=(const ModelBone_t& bone) = default;
 };
 
 struct ModelAttachment_t

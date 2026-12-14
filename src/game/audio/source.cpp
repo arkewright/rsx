@@ -100,12 +100,12 @@ std::optional<std::vector<char>> DecodeAudioDataForSource(const std::filesystem:
 		uint32_t decodeFormat;
 	} parsedMetadata;
 
-	const auto ASI_stream_parse_metadata = static_cast<ASI_parse_metadata_f>(decoder->ASI_stream_parse_metadata);
-	const auto ASI_open_stream = static_cast<ASI_open_stream_f>(decoder->ASI_open_stream);
-	const auto ASI_notify_seek = static_cast<ASI_notify_seek_f>(decoder->ASI_notify_seek);
-	const auto ASI_decode_block = static_cast<ASI_decode_block_f>(decoder->ASI_decode_block);
-	const auto ASI_get_block_size = static_cast<ASI_get_block_size_f>(decoder->ASI_get_block_size);
-	const auto ASI_dealloc = static_cast<ASI_dealloc_f>(decoder->ASI_dealloc);
+	const auto ASI_stream_parse_metadata = reinterpret_cast<ASI_parse_metadata_f>(decoder->ASI_stream_parse_metadata);
+	const auto ASI_open_stream = reinterpret_cast<ASI_open_stream_f>(decoder->ASI_open_stream);
+	const auto ASI_notify_seek = reinterpret_cast<ASI_notify_seek_f>(decoder->ASI_notify_seek);
+	const auto ASI_decode_block = reinterpret_cast<ASI_decode_block_f>(decoder->ASI_decode_block);
+	const auto ASI_get_block_size = reinterpret_cast<ASI_get_block_size_f>(decoder->ASI_get_block_size);
+	const auto ASI_dealloc = reinterpret_cast<ASI_dealloc_f>(decoder->ASI_dealloc);
 
 	uint16_t channels;
 	uint32_t sampleRate;
@@ -124,7 +124,7 @@ std::optional<std::vector<char>> DecodeAudioDataForSource(const std::filesystem:
 	};
 
 	size_t containerSize = container.size();
-	ASI_open_stream(container.data(), &containerSize, ReadAudioStream, &userData);
+	ASI_open_stream(container.data(), &containerSize, reinterpret_cast<void*>(&ReadAudioStream), &userData);
 
 	ASI_notify_seek(container.data());
 

@@ -292,7 +292,7 @@ namespace
 #if !defined(BUILD_NOGUI)
 struct OpenDialogContext
 {
-    HWND window{nullptr};
+    RSXWindow window{nullptr};
     std::promise<std::pair<bool, std::vector<std::string>>> promise;
 };
 
@@ -356,7 +356,7 @@ std::vector<std::string> RunZenityOpenFallback()
 #endif
 } // namespace
 
-void HandleOpenFileDialog(const HWND windowHandle)
+void HandleOpenFileDialog(const RSXWindow windowHandle)
 {
     inJobAction = true;
 

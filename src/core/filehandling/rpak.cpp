@@ -142,7 +142,7 @@ static void HandleExportBindingForAssetEx(CAsset* const asset)
     }
 }
 
-FORCEINLINE void HandleExportBindingForAsset(CAsset* const asset, const bool exportDependencies)
+void HandleExportBindingForAsset(CAsset* const asset, const bool exportDependencies)
 {
     // only pak assets have dependencies so don't try to export them with other types
     if (asset->GetAssetContainerType() == CAsset::ContainerType::PAK && exportDependencies)

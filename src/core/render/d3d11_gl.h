@@ -13,10 +13,7 @@ struct SDL_Window;
 
 // Platform handle aliases matching Win32 surface signatures
 using HMONITOR = void *;
-using NativeWindow = SDL_Window *;
-
-#undef HWND
-using HWND = SDL_Window *;
+using RSXWindow = SDL_Window *;
 
 constexpr std::uint32_t D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT = 8u;
 constexpr std::uint32_t D3D11_APPEND_ALIGNED_ELEMENT = 0xffffffffu;

@@ -121,7 +121,7 @@ public:
 	{
 		if (newSize > capacity) // grow
 		{
-			const size_t newCapacity = std::max(capacity * 2ull, newSize);
+			const size_t newCapacity = std::max<size_t>(capacity * 2uz, newSize);
 			resizeCapacity(newCapacity);
 		}
 		else if (newSize < noodleSize) // shrink
@@ -133,7 +133,7 @@ public:
 
 			if (newSize < (capacity / 2ull))
 			{
-				const size_t newCapacity = std::max(newSize, 1ull);
+				const size_t newCapacity = std::max<size_t>(newSize, 1uz);
 				resizeCapacity(newCapacity);
 			}
 		}

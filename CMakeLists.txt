@@ -72,6 +72,7 @@ target_compile_definitions(rsx_core PUBLIC
 
 target_compile_options(rsx_core PUBLIC
     -msse4.2
+    -fno-strict-aliasing
     -Wall
     -Wextra
     -Werror=return-type

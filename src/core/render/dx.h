@@ -472,7 +472,7 @@ class CDXParentHandler
 {
 public:
 	CDXParentHandler() = default;
-	CDXParentHandler(const HWND windowHandle) : m_windowHandle(windowHandle), m_pDevice(nullptr), m_pDeviceContext(nullptr), m_pSwapChain(nullptr), m_pMainView(nullptr), m_pRasterizerState(nullptr), m_pShaderManager(nullptr), m_pCamera(nullptr), m_CubemapTex(nullptr), m_CubemapTexSRV(nullptr)
+	CDXParentHandler(const RSXWindow windowHandle) : m_windowHandle(windowHandle), m_pDevice(nullptr), m_pDeviceContext(nullptr), m_pSwapChain(nullptr), m_pMainView(nullptr), m_pRasterizerState(nullptr), m_pShaderManager(nullptr), m_pCamera(nullptr), m_CubemapTex(nullptr), m_CubemapTexSRV(nullptr)
     {
         m_UIState.ClearAssetData();
     };
@@ -492,11 +492,11 @@ public:
     };
 
 	void HandleResize(const uint16_t x, const uint16_t y);
-	bool HandleWindowChange(HWND hWnd);
+	bool HandleWindowChange(RSXWindow hWnd);
 
     std::shared_ptr<CTexture> CreateRenderTexture(const char* const buf, const size_t bufSize, const int width, const int height, const DXGI_FORMAT imgFormat, const size_t arraySize, const size_t mipLevels);
 
-    inline HWND GetWindowHandle() const { return m_windowHandle; };
+    inline RSXWindow GetWindowHandle() const { return m_windowHandle; };
     bool GetWindowSize(LONG* _Out_ width, LONG* _Out_ height);
 
 	inline ID3D11Device* GetDevice() const { return m_pDevice; };
@@ -556,7 +556,7 @@ private:
     bool SetActiveMonitor();
     bool SetupSwapchain();
 
-	HWND m_windowHandle;
+	RSXWindow m_windowHandle;
 
 	ID3D11Device* m_pDevice;
 	ID3D11DeviceContext* m_pDeviceContext;

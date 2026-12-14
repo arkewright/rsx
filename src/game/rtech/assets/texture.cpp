@@ -8,7 +8,7 @@
 extern CDXParentHandler* g_dxHandler;
 extern RSXSettings_t g_rsxSettings;
 
-inline std::string FormatTextureAssetName(const char* const str)
+std::string FormatTextureAssetName(const char* const str)
 {
     std::string name(str);
     if (!name.starts_with("texture/"))

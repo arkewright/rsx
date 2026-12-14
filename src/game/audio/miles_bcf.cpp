@@ -506,12 +506,12 @@ MilesASIDecoder_t* GetBinkAudioDecoder()
 
 	binkAudio->unk0 = 1;
 	binkAudio->decoderType = MILES_DECODER_BINKA;
-	binkAudio->ASI_stream_parse_metadata = ASI_stream_parse_metadata_bink;
-	binkAudio->ASI_open_stream = ASI_open_stream;
-	binkAudio->ASI_notify_seek = ASI_reset_start;
-	binkAudio->ASI_decode_block = ASI_decode_block;
-	binkAudio->ASI_get_block_size = ASI_get_block_size;
-	binkAudio->ASI_dealloc = ASI_dealloc_bink;
+	binkAudio->ASI_stream_parse_metadata = reinterpret_cast<void*>(&ASI_stream_parse_metadata_bink);
+	binkAudio->ASI_open_stream = reinterpret_cast<void*>(&ASI_open_stream);
+	binkAudio->ASI_notify_seek = reinterpret_cast<void*>(&ASI_reset_start);
+	binkAudio->ASI_decode_block = reinterpret_cast<void*>(&ASI_decode_block);
+	binkAudio->ASI_get_block_size = reinterpret_cast<void*>(&ASI_get_block_size);
+	binkAudio->ASI_dealloc = reinterpret_cast<void*>(&ASI_dealloc_bink);
 
 	return binkAudio;
 }

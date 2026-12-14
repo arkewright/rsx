@@ -7,6 +7,7 @@
 
 #if !defined(NO_LIBCURL)
 #include <curl/curl.h>
+#include <sys/stat.h>
 #include "core/utils/curlutils.h"
 #include "core/utils/utils_general.h"
 #include "core/version.h"
@@ -89,9 +90,9 @@ static FILE* OpenFile(const char* filePath, const char* options)
     return file;
 }
 
-static bool FileStat(const char* fileName, struct _stat64& stat)
+static bool FileStat(const char* fileName, struct stat& fileStat)
 {
-    if (_stat64(fileName, &stat) != 0)
+    if (::stat(fileName, &fileStat) != 0)
     {
         Log("CURL: File status query failed\n");
         return false;
@@ -125,7 +126,7 @@ bool CURLUploadFile(const char* remote, const char* filePath,
         return false;
     }
 
-    struct _stat64 fileStatus;
+    struct stat fileStatus{};
     if (!FileStat(filePath, fileStatus))
     {
         fclose(file);
