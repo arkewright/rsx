@@ -57,7 +57,7 @@ void ParseSourceModelTextureData(ModelParsedData_t* const parsedData)
         return;
     }
 
-    const mstudiotexture_t* const pTextures = reinterpret_cast<const mstudiotexture_t* const>(parsedData->baseptr + INDEX_GET(parsedData->materials, 0));
+    const mstudiotexture_t* const pTextures = reinterpret_cast<const mstudiotexture_t* const>(parsedData->baseptr + INDEX_GET_FROM(parsedData, materials, 0));
 
     INDEX_TO_PTR(parsedData->materials, parsedData->numMaterials, ModelMaterialData_t);
 
@@ -94,7 +94,7 @@ void ParseSourceModelTextureData(ModelParsedData_t* const parsedData)
         pMaterial->SetName(texture->pszName());
     }
     
-    const int skinindex = INDEX_GET(parsedData->skins, 0);
+    const int skinindex = INDEX_GET_FROM(parsedData, skins, 0);
 
     INDEX_TO_PTR(parsedData->skins, parsedData->numSkins, ModelSkinData_t);
 
@@ -106,7 +106,7 @@ void ParseSourceModelTextureData(ModelParsedData_t* const parsedData)
 
     if (parsedData->numCdMaterials)
     {
-        const int* const cdMaterialIndices = reinterpret_cast<const int* const>(parsedData->baseptr + INDEX_GET(parsedData->cdMaterials, 0));
+        const int* const cdMaterialIndices = reinterpret_cast<const int* const>(parsedData->baseptr + INDEX_GET_FROM(parsedData, cdMaterials, 0));
         INDEX_TO_PTR(parsedData->cdMaterials, parsedData->numCdMaterials, const char*);
 
         for (int i = 0; i < parsedData->numCdMaterials; i++)
@@ -125,7 +125,7 @@ void ParseSourceModelAnimTypes(ModelParsedData_t* const parsedData)
 {
     if (parsedData->numIkChains > 0)
     {
-        const mstudioikchain_t* const pIKChains = reinterpret_cast<const mstudioikchain_t* const>(parsedData->baseptr + INDEX_GET(parsedData->ikChains, 0));
+        const mstudioikchain_t* const pIKChains = reinterpret_cast<const mstudioikchain_t* const>(parsedData->baseptr + INDEX_GET_FROM(parsedData, ikChains, 0));
         INDEX_TO_PTR(parsedData->ikChains, parsedData->numIkChains, ModelIKChain_t);
 
         for (int i = 0; i < parsedData->numIkChains; i++)
@@ -141,7 +141,7 @@ void ParseSourceModelAnimTypes(ModelParsedData_t* const parsedData)
 
     if (parsedData->numPoseParm > 0)
     {
-        const mstudioposeparamdesc_t* const pPoseParams = reinterpret_cast<const mstudioposeparamdesc_t* const>(parsedData->baseptr + INDEX_GET(parsedData->poseParams, 0));
+        const mstudioposeparamdesc_t* const pPoseParams = reinterpret_cast<const mstudioposeparamdesc_t* const>(parsedData->baseptr + INDEX_GET_FROM(parsedData, poseParams, 0));
         INDEX_TO_PTR(parsedData->poseParams, parsedData->numPoseParm, ModelPoseParam_t);
 
         for (int i = 0; i < parsedData->numPoseParm; i++)
@@ -157,7 +157,7 @@ void ParseSourceModelAnimTypes(ModelParsedData_t* const parsedData)
 
     if (parsedData->numLocalNodes > 0)
     {
-        const int localNodeNameIndex = INDEX_GET(parsedData->localNodeNames, 0);
+        const int localNodeNameIndex = INDEX_GET_FROM(parsedData, localNodeNames, 0);
         const int* const nodeNameIndices = reinterpret_cast<const int* const>(parsedData->baseptr + localNodeNameIndex);
         INDEX_TO_PTR(parsedData->localNodeNames, parsedData->numLocalNodes, const char*);
 
@@ -176,7 +176,7 @@ void ParseSourceModelAnimTypes(ModelParsedData_t* const parsedData)
     {
         //printf("wooowowww~~!! iklocks in: %s\n", pStudioHdr->pszName());
 
-        const mstudioiklock_t* const pIKLocks = reinterpret_cast<const mstudioiklock_t* const>(parsedData->baseptr + INDEX_GET(parsedData->ikLocks, 0));
+        const mstudioiklock_t* const pIKLocks = reinterpret_cast<const mstudioiklock_t* const>(parsedData->baseptr + INDEX_GET_FROM(parsedData, ikLocks, 0));
         INDEX_TO_PTR(parsedData->ikLocks, parsedData->numIkLocks, ModelIKLock_t);
 
         for (int i = 0; i < parsedData->numIkLocks; i++)

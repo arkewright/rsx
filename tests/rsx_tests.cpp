@@ -5,6 +5,7 @@
 #include <rada_decode.h>
 
 #include <core/cache/cachedb.h>
+#include <core/mdl/modeldata.h>
 #include <core/render/dx.h>
 #include <core/utils/cli_parser.h>
 #include <core/utils/exportsettings.h>
@@ -464,6 +465,43 @@ void TestCliApiEndToEnd(ScopedTempDir const &tmp)
         TEST_REQUIRE(body == "// synthetic squirrel script 0\nglobal function InitTest\n");
     }
 }
+void TestModelParsedDataPartialLifecycle()
+{
+    // Regression test: ModelParsedData_t constructed from a studiohdr with non-zero
+    // section offsets, move-assigned, and destroyed without running PostLoad
+    // (as in `rsx -nogui --list` / `--depfilepath` or AnimRigAsset cleanup) must
+    // keep unallocated section pointers null rather than freeing raw file offsets.
+    r5::studiohdr_v16_t hdr{};
+    hdr.boneHdrOffset = 64;
+    hdr.boneDataOffset = 96;
+    hdr.boneCount = 0;
+    hdr.textureindex = 128;
+    hdr.numtextures = 0;
+    hdr.skinindex = 160;
+    hdr.numskinfamilies = 0;
+    hdr.groupHeaderOffset = 192;
+    hdr.groupHeaderCount = 1;
+    hdr.lodOffset = 224;
+    hdr.lodCount = 1;
+    hdr.bodypartindex = 256;
+    hdr.numbodyparts = 1;
+    hdr.localseqindex = 288;
+    hdr.numlocalseq = 0;
+
+    ModelParsedData_t dst;
+    dst = ModelParsedData_t(&hdr, AssetVersion_t{16, 0}, 0, 512);
+    TEST_REQUIRE(dst.bones == nullptr);
+    TEST_REQUIRE(dst.materials == nullptr);
+    TEST_REQUIRE(dst.skins == nullptr);
+    TEST_REQUIRE(dst.hwGroups == nullptr);
+    TEST_REQUIRE(dst.lods == nullptr);
+    TEST_REQUIRE(dst.bodyparts == nullptr);
+    TEST_REQUIRE(dst.localSequences == nullptr);
+    TEST_REQUIRE(dst.storedOffsets.bones[0] == static_cast<std::uint32_t>(FIX_OFFSET(hdr.boneHdrOffset)));
+    TEST_REQUIRE(dst.storedOffsets.bones[1] == static_cast<std::uint32_t>(FIX_OFFSET(hdr.boneDataOffset)));
+    TEST_REQUIRE(dst.storedOffsets.bodyparts[0] == static_cast<std::uint32_t>(FIX_OFFSET(hdr.bodypartindex)));
+}
+
 } // namespace
 
 int main()
@@ -473,6 +511,7 @@ int main()
     TestRadAudioAndBinkAudioSymbols();
     TestDirectXTexPngDdsAndNormalRecalc(tmp);
     TestHashesMathWaveLocalizationAndCacheDB(tmp);
+    TestModelParsedDataPartialLifecycle();
     TestCliApiEndToEnd(tmp);
     std::puts("ALL RSX-LINUX UNIT & CLI TESTS PASSED.");
     return 0;

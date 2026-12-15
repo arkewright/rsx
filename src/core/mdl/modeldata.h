@@ -321,16 +321,24 @@ struct ModelModelData_t
 
 	void GenerateName(const char* const part, const int localIndex, const int lodLevel)
 	{
+		if (nameInMem)
+		{
+			FreeAllocArray(name);
+			name = nullptr;
+			nameInMem = false;
+		}
+
 		constexpr size_t bufSize = 80ull;
 
 		char nameBuf[bufSize];
-		snprintf(nameBuf, bufSize, "%s_%i_LOD%i\0", part, localIndex, lodLevel);
+		snprintf(nameBuf, bufSize, "%s_%i_LOD%i", part, localIndex, lodLevel);
 
 		const size_t length = strnlen(nameBuf, bufSize) + 1ull;
 		char* tmp = new char[length]{};
 		strncpy_mem(tmp, length, nameBuf, bufSize);
 
 		name = tmp;
+		nameInMem = true;
 	}
 };
 
@@ -795,15 +803,32 @@ struct ModelIKChain_t
 	ModelIKLink_t links[IKLINK_COUNT];
 };
 
-// [rika]: cool stuff to eliminate storing the indices!
-constexpr int STORE_INDEX_FLAG = 1 << 31;
-constexpr int STORE_INDEX_MASK = ~STORE_INDEX_FLAG;
-#define INDEX_STORE_16_OFS(ptr, num, srcIndex, srcOfs, srcNum, idx) assertm(idx >= 0 && idx < 2, "out of bounds"); reinterpret_cast<uint32_t*>(&ptr)[idx] = (FIX_OFFSET(srcIndex) + srcOfs); num = srcNum // [rika]: because of fix offset, it will give bad values otherwise
-#define INDEX_STORE_16(ptr, num, srcIndex, srcNum, idx) assertm(idx >= 0 && idx < 2, "out of bounds"); reinterpret_cast<uint32_t*>(&ptr)[idx] = FIX_OFFSET(srcIndex); num = srcNum
-#define INDEX_STORE_32(ptr, num, srcIndex, srcNum, idx) assertm(idx >= 0 && idx < 2, "out of bounds"); reinterpret_cast<uint32_t*>(&ptr)[idx] = srcIndex; num = srcNum
-#define INDEX_GET(ptr, idx) reinterpret_cast<uint32_t*>(&ptr)[idx]
-#define INDEX_TO_PTR(ptr, num, data) ptr = new data[num]{} 
-#define INDEX_TO_NULL(ptr) ptr = nullptr 
+struct ModelStoredOffsets
+{
+	std::uint32_t bones[2]{};
+	std::uint32_t attachments[2]{};
+	std::uint32_t hitboxSets[2]{};
+	std::uint32_t materials[2]{};
+	std::uint32_t skins[2]{};
+	std::uint32_t cdMaterials[2]{};
+	std::uint32_t hwGroups[2]{};
+	std::uint32_t lods[2]{};
+	std::uint32_t bodyparts[2]{};
+	std::uint32_t localSequences[2]{};
+	std::uint32_t localNodeNames[2]{};
+	std::uint32_t poseParams[2]{};
+	std::uint32_t ikChains[2]{};
+	std::uint32_t ikLocks[2]{};
+	std::uint32_t includeModels[2]{};
+};
+
+#define INDEX_STORE_16_OFS(ptr, num, srcIndex, srcOfs, srcNum, idx) assertm((idx) >= 0 && (idx) < 2, "out of bounds"); storedOffsets.ptr[(idx)] = static_cast<std::uint32_t>(FIX_OFFSET(srcIndex) + (srcOfs)); (num) = (srcNum)
+#define INDEX_STORE_16(ptr, num, srcIndex, srcNum, idx) assertm((idx) >= 0 && (idx) < 2, "out of bounds"); storedOffsets.ptr[(idx)] = static_cast<std::uint32_t>(FIX_OFFSET(srcIndex)); (num) = (srcNum)
+#define INDEX_STORE_32(ptr, num, srcIndex, srcNum, idx) assertm((idx) >= 0 && (idx) < 2, "out of bounds"); storedOffsets.ptr[(idx)] = static_cast<std::uint32_t>(srcIndex); (num) = (srcNum)
+#define INDEX_GET(ptr, idx) (storedOffsets.ptr[(idx)])
+#define INDEX_GET_FROM(owner, ptr, idx) ((owner)->storedOffsets.ptr[(idx)])
+#define INDEX_TO_PTR(ptr, num, data) ptr = new data[num]{}
+#define INDEX_TO_NULL(ptr) ptr = nullptr
 
 class ModelParsedData_t
 {
@@ -820,133 +845,110 @@ public:
 	ModelParsedData_t(const r5::studiohdr_v17_t* const pHdr, const AssetVersion_t& fileVersion, const int dataSizePhys, const int dataSizeModel);
 	ModelParsedData_t(const r5::studiohdr_v19_2_t* const pHdr, const AssetVersion_t& fileVersion, const int dataSizePhys, const int dataSizeModel);
 
-	~ModelParsedData_t()
+	void ReleaseOwnedArrays() noexcept
 	{
 		FreeAllocArray(bones);
+		bones = nullptr;
 		FreeAllocArray(attachments);
+		attachments = nullptr;
 		FreeAllocArray(hitboxSets);
+		hitboxSets = nullptr;
 
 		FreeAllocArray(materials);
+		materials = nullptr;
 		FreeAllocArray(skins);
+		skins = nullptr;
 		FreeAllocArray(cdMaterials);
+		cdMaterials = nullptr;
 
 		FreeAllocArray(hwGroups);
+		hwGroups = nullptr;
 		FreeAllocArray(lods);
+		lods = nullptr;
 		FreeAllocArray(bodyparts);
+		bodyparts = nullptr;
 
 		FreeAllocArray(localSequences);
+		localSequences = nullptr;
 		FreeAllocArray(localNodeNames);
+		localNodeNames = nullptr;
 		FreeAllocArray(poseParams);
+		poseParams = nullptr;
 		FreeAllocArray(ikChains);
+		ikChains = nullptr;
 		FreeAllocArray(ikLocks);
+		ikLocks = nullptr;
 	}
 
-	/*ModelParsedData_t& operator=(ModelParsedData_t&& parsed)
+	~ModelParsedData_t()
 	{
-		if (this != &parsed)
-		{
-			this->meshVertexData.move(parsed.meshVertexData);
-			this->bones.swap(parsed.bones);
-			this->attachments.swap(parsed.attachments);
-			this->hitboxsets.swap(parsed.hitboxsets);
+		ReleaseOwnedArrays();
+	}
 
-			this->lods.swap(parsed.lods);
-			this->materials.swap(parsed.materials);
-			this->skins.swap(parsed.skins);
+	const char* baseptr{nullptr};
+	AssetVersion_t version{};
 
-			this->bodyParts.swap(parsed.bodyParts);
-
-			localSequences = parsed.localSequences;
-			numLocalSequences = parsed.numLocalSequences;
-			numExternalSequences = parsed.numExternalSequences;
-			externalSequences = parsed.externalSequences;
-
-			externalIncludeModels = parsed.externalIncludeModels;
-			numExternalIncludeModels = parsed.numExternalIncludeModels;
-			numLocalNodes = parsed.numLocalNodes;
-			localNodeNames = parsed.localNodeNames;
-
-			this->poseparams = parsed.poseparams;
-			this->ikchains = parsed.ikchains;
-			this->iklocks = parsed.iklocks;
-
-			parsed.localSequences = nullptr;
-			parsed.externalSequences = nullptr;
-
-			parsed.poseparams = nullptr;
-			parsed.ikchains = nullptr;
-			parsed.iklocks = nullptr;
-
-			this->studiohdr = parsed.studiohdr;
-		}
-
-		return *this;
-	}*/
-
-	const char* baseptr;
-	AssetVersion_t version;
-
-	int length;
-	int flags;
+	int length{0};
+	int flags{0};
 	inline const bool IsStaticProp() const { return (flags & STUDIOHDR_FLAGS_STATIC_PROP) ? true : false; }
 
-	const char* name; // The internal name of the model, padding with null chars. last byte always null
+	const char* name{nullptr}; // The internal name of the model, padding with null chars. last byte always null
 
-	float mass;
-	int contents;
+	float mass{0.0f};
+	int contents{0};
 
-	Vector eyeposition;		// ideal eye position
-	Vector illumposition;	// illumination center
+	Vector eyeposition{};		// ideal eye position
+	Vector illumposition{};	// illumination center
 
-	Vector hull_min;	// ideal movement hull size
-	Vector hull_max;	// ideal movement hull size
+	Vector hull_min{};	// ideal movement hull size
+	Vector hull_max{};	// ideal movement hull size
 
-	Vector view_bbmin;	// clipping bounding box
-	Vector view_bbmax;	// clipping bounding box
+	Vector view_bbmin{};	// clipping bounding box
+	Vector view_bbmax{};	// clipping bounding box
 
-	const char* linearBone;
-	ModelBone_t* bones;
-	int numBones;
+	const char* linearBone{nullptr};
+	ModelBone_t* bones{nullptr};
+	int numBones{0};
 	inline const int BoneCount() const { return numBones; }
 	inline const ModelBone_t* const pBone(const int i) const { return bones + i; }
 
-	int numSrcBoneTransforms;
-	const mstudiosrcbonetransform_t* srcBoneTransforms;
+	int numSrcBoneTransforms{0};
+	const mstudiosrcbonetransform_t* srcBoneTransforms{nullptr};
 
-	ModelAttachment_t* attachments;
-	int numAttachments;
+	ModelAttachment_t* attachments{nullptr};
+	int numAttachments{0};
 	inline const ModelAttachment_t* const pAttachment(const size_t i) const { return attachments + i; }
 
-	int numHitboxSets;
-	ModelHitboxSet_t* hitboxSets;
+	int numHitboxSets{0};
+	ModelHitboxSet_t* hitboxSets{nullptr};
 	inline const int HitboxSetCount() const { return numHitboxSets; }
 	inline const ModelHitboxSet_t* const pHitboxSet(const size_t i) const { return hitboxSets + i; }
 
-	ModelLODData_t* lods;
-	int numLODs;
+	ModelLODData_t* lods{nullptr};
+	int numLODs{0};
 	inline const int LODCount() const { return numLODs; }
 	inline const ModelLODData_t* const pLOD(const size_t i) const { return lods + i; }
 
-	int numHwGroups;
-	ModelHWGroup_t* hwGroups;
+	int numHwGroups{0};
+	ModelHWGroup_t* hwGroups{nullptr};
 	inline const int GroupCount() const { return numHwGroups; }
 	inline const ModelHWGroup_t* const pLODGroup(const int i) const { return hwGroups + i; }
 
-	const void* boneStates; // uint8_t or uint16_t
-	int numBoneStates;
+	const void* boneStates{nullptr}; // uint8_t or uint16_t
+	int numBoneStates{0};
 
-	int numBodyparts;
-	ModelBodyPart_t* bodyparts;
+	int numBodyparts{0};
+	ModelBodyPart_t* bodyparts{nullptr};
 	inline const int BodypartCount() const { return numBodyparts; }
 	inline const ModelBodyPart_t* const pBodypart(const size_t i) const { return bodyparts + i; }
 
-	ModelMaterialData_t* materials;
-	int numMaterials;
+	ModelMaterialData_t* materials{nullptr};
+	int numMaterials{0};
 	inline const int MaterialCount() const { return numMaterials; }
 	inline const ModelMaterialData_t* const pMaterial(const int i) const { return materials + i; }
 
-	int numSkins;
-	ModelSkinData_t* skins;
+	int numSkins{0};
+	ModelSkinData_t* skins{nullptr};
 	inline const int SkinCount() const { return numSkins; }
 	inline const ModelSkinData_t* const pSkin(const int i) const { return skins + i; }
 
@@ -973,107 +975,191 @@ public:
 		return skinname;
 	}
 
-	const char** cdMaterials;
-	int numCdMaterials;
+	const char** cdMaterials{nullptr};
+	int numCdMaterials{0};
 	inline const int CDMaterialCount() const { return numCdMaterials; }
 	inline const char* const CDMaterial(const int i) const { return cdMaterials[i]; }
 
-	int numLocalSequences;
-	ModelSeq_t* localSequences;
+	int numLocalSequences{0};
+	ModelSeq_t* localSequences{nullptr};
 	inline const int LocalSeqCount() const { return numLocalSequences; }
 	inline const ModelSeq_t* const pLocalSeq(const int i) const { return localSequences + i; }
 
-	const AssetGuid_t* externalSequences;
-	int numExternalSequences;
+	const AssetGuid_t* externalSequences{nullptr};
+	int numExternalSequences{0};
 	inline const int ExternalSeqCount() const { return numExternalSequences; }
 
-	int numExternalIncludeModels;
-	const AssetGuid_t* externalIncludeModels;
+	int numExternalIncludeModels{0};
+	const AssetGuid_t* externalIncludeModels{nullptr};
 
-	const mstudiomodelgroup_t* includeModels;
-	int numIncludeModels;
+	const mstudiomodelgroup_t* includeModels{nullptr};
+	int numIncludeModels{0};
 	inline const int IncludeModelCount() const { return numIncludeModels; }
 	inline const mstudiomodelgroup_t* const pIncludeModel(const int i) const { return includeModels + i; }
 
-	int numLocalNodes;
-	const char** localNodeNames;
+	int numLocalNodes{0};
+	const char** localNodeNames{nullptr};
 	inline const int NodeCount() const { return numLocalNodes; }
 	inline const char* const pszNodeName(const int i) const { return localNodeNames[i]; }
 
-	ModelPoseParam_t* poseParams;
-	int numPoseParm;
+	ModelPoseParam_t* poseParams{nullptr};
+	int numPoseParm{0};
 	inline const int PoseParamCount() const { return numPoseParm; }
 	inline const ModelPoseParam_t* const pPoseParam(const int i) const { return poseParams + i; }
 
-	int numIkChains;
-	ModelIKChain_t* ikChains;
+	int numIkChains{0};
+	ModelIKChain_t* ikChains{nullptr};
 	inline const int IKChainCount() const { return numIkChains; };
 	inline const ModelIKChain_t* const pIKChain(const int i) const { return ikChains + i; }
 
-	ModelIKLock_t* ikLocks;
-	int numIkLocks;
+	ModelIKLock_t* ikLocks{nullptr};
+	int numIkLocks{0};
 	inline const int IKLockCount() const { return numIkLocks; }
 	inline const ModelIKLock_t* const pIKLock(const int i) const { return ikLocks + i; }
 
-	uint8_t constdirectionallightdot;
-	uint8_t rootLOD;
-	uint8_t numAllowedRootLODs;
+	uint8_t constdirectionallightdot{0};
+	uint8_t rootLOD{0};
+	uint8_t numAllowedRootLODs{0};
 
-	uint8_t pad;
+	uint8_t pad{0};
 
-	float fadeDistance; // set to -1 to never fade. set above 0 if you want it to fade out, distance is in feet.
-	float gatherSize;
+	float fadeDistance{0.0f}; // set to -1 to never fade. set above 0 if you want it to fade out, distance is in feet.
+	float gatherSize{0.0f};
 
-	int	illumpositionattachmentindex;
+	int	illumpositionattachmentindex{0};
 
-	float flMaxEyeDeflection;
+	float flMaxEyeDeflection{0.0f};
 
-	const char* surfaceProp;	// offset to surface prop string
+	const char* surfaceProp{nullptr};	// offset to surface prop string
 
-	const char* keyValues;		// offset to keyvalues
-	int keyValueSize;		// removed in later rmdl, keyvalues are null terminated
+	const char* keyValues{nullptr};		// offset to keyvalues
+	int keyValueSize{-1};		// removed in later rmdl, keyvalues are null terminated
 
-	int vtxOffset; // VTX
-	int vvdOffset; // VVD / IDSV
-	int vvcOffset; // VVC / IDCV
-	int vvwOffset; // index will come last after other vertex files
-	int phyOffset; // VPHY / IVPS
+	int vtxOffset{0}; // VTX
+	int vvdOffset{0}; // VVD / IDSV
+	int vvcOffset{0}; // VVC / IDCV
+	int vvwOffset{-1}; // index will come last after other vertex files
+	int phyOffset{0}; // VPHY / IVPS
 
-	int vtxSize;
-	int vvdSize;
-	int vvcSize;
-	int vvwSize;
-	int phySize; // still used in models using vg
+	int vtxSize{0};
+	int vvdSize{0};
+	int vvcSize{0};
+	int vvwSize{-1};
+	int phySize{0}; // still used in models using vg
 
-	size_t hwDataSize;
+	size_t hwDataSize{0};
 
-	const void* bvhData;
+	const void* bvhData{nullptr};
 
-	CRamen meshVertexData;
+	ModelStoredOffsets storedOffsets{};
 
+	CRamen meshVertexData{};
+
+	ModelParsedData_t(const ModelParsedData_t&) = delete;
 	ModelParsedData_t& operator=(const ModelParsedData_t&) = delete;
 	ModelParsedData_t& operator=(ModelParsedData_t&& parsed) noexcept
 	{
 		if (this != &parsed)
 		{
-			memcpy_s(this, sizeof(ModelParsedData_t), &parsed, sizeof(ModelParsedData_t));
+			ReleaseOwnedArrays();
 
-			parsed.bones = nullptr;
-			parsed.attachments = nullptr;
-			parsed.hitboxSets = nullptr;
-			parsed.materials = nullptr;
-			parsed.skins = nullptr;
+			baseptr = parsed.baseptr;
+			version = parsed.version;
+			length = parsed.length;
+			flags = parsed.flags;
+			name = parsed.name;
+			mass = parsed.mass;
+			contents = parsed.contents;
+			eyeposition = parsed.eyeposition;
+			illumposition = parsed.illumposition;
+			hull_min = parsed.hull_min;
+			hull_max = parsed.hull_max;
+			view_bbmin = parsed.view_bbmin;
+			view_bbmax = parsed.view_bbmax;
 
-			parsed.lods = nullptr;
-			parsed.bodyparts = nullptr;
-			parsed.hwGroups = nullptr;
+			linearBone = parsed.linearBone;
+			bones = std::exchange(parsed.bones, nullptr);
+			numBones = parsed.numBones;
 
-			parsed.localSequences = nullptr;
-			parsed.localNodeNames = nullptr;
+			numSrcBoneTransforms = parsed.numSrcBoneTransforms;
+			srcBoneTransforms = parsed.srcBoneTransforms;
 
-			parsed.poseParams = nullptr;
-			parsed.ikChains = nullptr;
-			parsed.ikLocks = nullptr;
+			attachments = std::exchange(parsed.attachments, nullptr);
+			numAttachments = parsed.numAttachments;
+
+			numHitboxSets = parsed.numHitboxSets;
+			hitboxSets = std::exchange(parsed.hitboxSets, nullptr);
+
+			lods = std::exchange(parsed.lods, nullptr);
+			numLODs = parsed.numLODs;
+
+			numHwGroups = parsed.numHwGroups;
+			hwGroups = std::exchange(parsed.hwGroups, nullptr);
+
+			boneStates = parsed.boneStates;
+			numBoneStates = parsed.numBoneStates;
+
+			numBodyparts = parsed.numBodyparts;
+			bodyparts = std::exchange(parsed.bodyparts, nullptr);
+
+			materials = std::exchange(parsed.materials, nullptr);
+			numMaterials = parsed.numMaterials;
+
+			numSkins = parsed.numSkins;
+			skins = std::exchange(parsed.skins, nullptr);
+
+			cdMaterials = std::exchange(parsed.cdMaterials, nullptr);
+			numCdMaterials = parsed.numCdMaterials;
+
+			numLocalSequences = parsed.numLocalSequences;
+			localSequences = std::exchange(parsed.localSequences, nullptr);
+
+			externalSequences = parsed.externalSequences;
+			numExternalSequences = parsed.numExternalSequences;
+
+			numExternalIncludeModels = parsed.numExternalIncludeModels;
+			externalIncludeModels = parsed.externalIncludeModels;
+
+			includeModels = parsed.includeModels;
+			numIncludeModels = parsed.numIncludeModels;
+
+			numLocalNodes = parsed.numLocalNodes;
+			localNodeNames = std::exchange(parsed.localNodeNames, nullptr);
+
+			poseParams = std::exchange(parsed.poseParams, nullptr);
+			numPoseParm = parsed.numPoseParm;
+
+			numIkChains = parsed.numIkChains;
+			ikChains = std::exchange(parsed.ikChains, nullptr);
+
+			ikLocks = std::exchange(parsed.ikLocks, nullptr);
+			numIkLocks = parsed.numIkLocks;
+
+			constdirectionallightdot = parsed.constdirectionallightdot;
+			rootLOD = parsed.rootLOD;
+			numAllowedRootLODs = parsed.numAllowedRootLODs;
+			pad = parsed.pad;
+			fadeDistance = parsed.fadeDistance;
+			gatherSize = parsed.gatherSize;
+			illumpositionattachmentindex = parsed.illumpositionattachmentindex;
+			flMaxEyeDeflection = parsed.flMaxEyeDeflection;
+			surfaceProp = parsed.surfaceProp;
+			keyValues = parsed.keyValues;
+			keyValueSize = parsed.keyValueSize;
+			vtxOffset = parsed.vtxOffset;
+			vvdOffset = parsed.vvdOffset;
+			vvcOffset = parsed.vvcOffset;
+			vvwOffset = parsed.vvwOffset;
+			phyOffset = parsed.phyOffset;
+			vtxSize = parsed.vtxSize;
+			vvdSize = parsed.vvdSize;
+			vvcSize = parsed.vvcSize;
+			vvwSize = parsed.vvwSize;
+			phySize = parsed.phySize;
+			hwDataSize = parsed.hwDataSize;
+			bvhData = parsed.bvhData;
+			storedOffsets = parsed.storedOffsets;
+			meshVertexData = std::move(parsed.meshVertexData);
 		}
 
 		return *this;
